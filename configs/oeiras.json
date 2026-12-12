@@ -20,5 +20,33 @@
   "height_m": 1.45,
   "plane_index": 0,
   "triangle_stride": 4,
-  "provenance": "V3 \u00b7 provisional"
+  "provenance": "V3 · provisional",
+  "inference": {
+    "weights": "weights/yolo26n-seg.pt",
+    "device": "cpu",
+    "threads": 4,
+    "imgsz": 960,
+    "confidence": 0.22,
+    "margin_px": 8,
+    "tracker": "botsort.yaml",
+    "classes": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      7,
+      9,
+      11
+    ],
+    "cameras": [
+      "front"
+    ],
+    "interval": [
+      16,
+      30.01
+    ],
+    "stride": 9,
+    "limit": 60
+  }
 }

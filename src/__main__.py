@@ -6,12 +6,14 @@ from src.common import config
 from src.export.scene import build
 from src.geometry.trajectory import trajectory
 from src.ingest.tesla import audit
+from src.segmentation.instances import infer
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["audit", "poses", "build"])
+    parser.add_argument("stage", choices=["audit", "poses", "build", "infer"])
     parser.add_argument("--config", default="configs/oeiras.json")
+    parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     cfg = config(args.config)
     if args.stage == "audit":
@@ -20,6 +22,8 @@ def main() -> None:
         trajectory(cfg)
     if args.stage == "build":
         build(cfg)
+    if args.stage == "infer":
+        infer(cfg, args.limit)
 
 
 if __name__ == "__main__":

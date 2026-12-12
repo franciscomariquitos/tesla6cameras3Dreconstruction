@@ -15,3 +15,7 @@ Ran `python -m src poses`. The 181 pictures cover 16.9983–21.9994 s and 19.205
 ## 3 · Local interactive export
 
 Ran `python -m src build`. V3 yields 169 timestamped photos, the original GLB and 271956 RGB samples exported via the original FaceNinja SPZ writer. Independently converted the 51655-point V1 PLY, which includes extreme coordinates and remains unregistered. Chrome with SwiftShader passed playback, scrub, modes and layer checks. Reviewed four screenshots. Chase framing needed more room for the car. Nine pytest cases now pass including a synthetic MP4-to-viewer export. Next run short front segmentation and tracking on CPU.
+
+## 4 · Segmentation and tracking
+
+Four-frame CPU smoke test then 57 front images across the V3 span. Inspected annotated images and raw masks. Found a false stop-sign prediction on a round prohibitory sign. Do not treat detector outputs as confirmed landmarks. All 57 validity masks are binary and native-sized. Eleven tests passed. Next use ground contact for tracked movable classes and test a photographic atlas.
