@@ -30,3 +30,4 @@ references/
 # JavaScript
 node_modules/
 dist/
+.ruff_cache/

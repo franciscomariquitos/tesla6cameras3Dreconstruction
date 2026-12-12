@@ -1,0 +1,279 @@
+"""Tesla AVCC ingestion. Adapted from the project's V3 dense.py SEI reader.
+
+Pair pictures with packet metadata by integer PTS, then cameras by exact SEI ID.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import shutil
+import struct
+from collections import Counter, defaultdict, deque
+from pathlib import Path
+from typing import Iterator
+from zipfile import ZipFile
+
+import av
+import numpy as np
+
+from src.common import CAMERAS, save_json
+
+FIELDS = {
+    3: "frame_seq_no",
+    4: "vehicle_speed_mps",
+    11: "latitude_deg",
+    12: "longitude_deg",
+    13: "heading_deg",
+}
+
+
+def varint(buf: bytes, i: int) -> tuple[int, int]:
+    result = 0
+    for shift in range(0, 70, 7):
+        byte = buf[i]
+        i += 1
+        result |= (byte & 127) << shift
+        if byte < 128:
+            return result, i
+    raise ValueError("Invalid protobuf varint")
+
+
+def parse_packet(buf: bytes) -> tuple[dict, bool]:
+    """Read BBBi protobuf fields and report whether an AVC slice is present."""
+    at = 0
+    data = {}
+    picture = False
+    while at + 4 <= len(buf):
+        length = struct.unpack_from(">I", buf, at)[0]
+        at += 4
+        if not length or at + length > len(buf):
+            break
+        kind = buf[at] & 31
+        if kind in (1, 5):
+            picture = True
+        if kind == 6:
+            rbsp = buf[at + 1 : at + length].replace(b"\x00\x00\x03", b"\x00\x00")
+            _, marker, b = rbsp.partition(b"BBBi")
+            if marker:
+                i = 0
+                try:
+                    while i < len(b):
+                        key, i = varint(b, i)
+                        field, wire = divmod(key, 8)
+                        if not field:
+                            break
+                        if wire == 0:
+                            value, i = varint(b, i)
+                        elif wire in (1, 5):
+                            fmt = "<d" if wire == 1 else "<f"
+                            value = struct.unpack_from(fmt, b, i)[0]
+                            i += struct.calcsize(fmt)
+                        elif wire == 2:
+                            n, i = varint(b, i)
+                            i += n
+                            continue
+                        else:
+                            break
+                        if field in FIELDS:
+                            data[FIELDS[field]] = value
+                except (IndexError, ValueError, struct.error):
+                    # Some encoders leave the RBSP stop bit after the payload.
+                    pass
+        at += length
+    return data, picture
+
+
+def discover(raw: Path, cache: Path) -> dict[str, dict[str, Path]]:
+    """Prefer original MP4s, otherwise materialize named members in a private cache."""
+    clips = defaultdict(dict)
+
+    def identify(name: str):
+        stem = Path(name).stem
+        clip, _, camera = stem.rpartition("-")
+        if clip and camera in CAMERAS and Path(name).suffix.lower() == ".mp4":
+            return clip, camera
+
+    for path in sorted(raw.rglob("*.mp4")):
+        if key := identify(path.name):
+            clip, camera = key
+            if camera in clips[clip]:
+                raise ValueError(f"Ambiguous input {key}")
+            clips[clip][camera] = path
+    for path in sorted(raw.rglob("*.zip")):
+        with ZipFile(path) as z:
+            for info in z.infolist():
+                if key := identify(info.filename):
+                    clip, camera = key
+                    if camera in clips[clip]:
+                        continue
+                    dest = cache / f"{info.CRC:08x}" / Path(info.filename).name
+                    if not dest.exists() or dest.stat().st_size != info.file_size:
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        tmp = dest.with_suffix(".part")
+                        with z.open(info) as src, tmp.open("wb") as out:
+                            shutil.copyfileobj(src, out)
+                        tmp.replace(dest)
+                    clips[clip][camera] = dest
+    if not clips:
+        raise FileNotFoundError(f"No Tesla MP4s under {raw}")
+    return dict(clips)
+
+
+def anomalies(ids: list[int | None]) -> dict:
+    present = [i for i in ids if i is not None]
+    return dict(
+        missing_ids=len(ids) - len(present),
+        repeated=[k for k, n in Counter(present).items() if n > 1],
+        gaps=[[i + 1, j - 1] for i, j in zip(present, present[1:]) if j > i + 1],
+        reversals=sum(j < i for i, j in zip(present, present[1:])),
+    )
+
+
+def scan(path: Path, csv_path: Path) -> tuple[list[dict], dict]:
+    """Decode for verification, without retaining video frames."""
+    csv_rows = []
+    if csv_path.exists():
+        with csv_path.open(encoding="utf-8-sig") as file:
+            csv_rows = list(csv.DictReader(file))
+    pending = defaultdict(deque)
+    rows = []
+    ids = []
+    conflicts = Counter()
+    max_diff = defaultdict(float)
+    no_slice = 0
+    with av.open(str(path)) as container:
+        stream = container.streams.video[0]
+        stream.thread_count = 4
+        if stream.codec_context.name != "h264" or stream.codec_context.extradata[4] & 3 != 3:
+            raise ValueError("Expected Tesla AVC with 4-byte lengths")
+        for packet in container.demux(stream):
+            if packet.size:
+                d, picture = parse_packet(bytes(packet))
+                index = len(ids)
+                ids.append(d.get("frame_seq_no"))
+                if index < len(csv_rows):
+                    record = csv_rows[index]
+                    if int(record["frame_seq_no"]) != ids[-1]:
+                        conflicts["frame_seq_no"] += 1
+                    else:
+                        for name in FIELDS.values():
+                            if record.get(name):
+                                value = float(record[name])
+                                if name in d:
+                                    diff = abs(value - d[name])
+                                    max_diff[name] = max(max_diff[name], diff)
+                                    if diff > 1e-5:
+                                        conflicts[name] += 1
+                                elif np.isfinite(value):
+                                    d[name] = value
+                if not picture:
+                    no_slice += 1
+                    continue
+                pending[packet.pts].append((index, d))
+            for frame in packet.decode():
+                if frame.pts is None or not pending[frame.pts]:
+                    raise ValueError(f"Unmatched decoded PTS in {path}")
+                index, d = pending[frame.pts].popleft()
+                rows.append(dict(index=len(rows), packet=index, pts=frame.pts, **d))
+        time_base = stream.time_base
+        size = [stream.width, stream.height]
+    for row in rows:
+        row["t"] = float((row["pts"] - rows[0]["pts"]) * time_base)
+    issues = anomalies([r.get("frame_seq_no") for r in rows])
+    summary = dict(
+        file=str(path),
+        size=size,
+        time_base=str(time_base),
+        packets=len(ids),
+        decoded=len(rows),
+        no_slice=no_slice,
+        undecoded=sum(map(len, pending.values())),
+        duration_s=rows[-1]["t"],
+        first_seq=rows[0].get("frame_seq_no"),
+        last_seq=rows[-1].get("frame_seq_no"),
+        pts_nonincreasing=sum(a["pts"] >= b["pts"] for a, b in zip(rows, rows[1:])),
+        packet_issues=anomalies(ids),
+        decoded_issues=issues,
+        csv_rows=len(csv_rows),
+        csv_conflicts=dict(conflicts),
+        max_csv_delta=dict(max_diff),
+    )
+    return rows, summary
+
+
+def synchronize(tables: dict[str, list[dict]]) -> list[dict]:
+    """Return one row per unambiguous front exposure. Never substitute a neighbour."""
+    by_seq = {}
+    for camera, rows in tables.items():
+        counts = Counter(r.get("frame_seq_no") for r in rows)
+        by_seq[camera] = {
+            r["frame_seq_no"]: r
+            for r in rows
+            if "frame_seq_no" in r and counts[r["frame_seq_no"]] == 1
+        }
+    return [
+        dict(
+            t=row["t"],
+            frame_seq_no=seq,
+            cameras={k: v[seq]["index"] for k, v in by_seq.items() if seq in v},
+        )
+        for seq, row in by_seq["front"].items()
+    ]
+
+
+def audit(cfg: dict) -> dict:
+    out = Path(cfg["output"])
+    inventory = {}
+    for clip, paths in discover(Path(cfg["raw"]), out / "cache").items():
+        tables = {}
+        stats = {}
+        dest = out / "manifest" / clip
+        for camera, path in paths.items():
+            rows, report = scan(path, Path(cfg["telemetry"]) / f"{clip}-{camera}_sei.csv")
+            save_json(dest / f"{camera}.json", rows)
+            tables[camera], stats[camera] = rows, report
+            print(
+                clip, camera, len(rows), report["first_seq"], report["decoded_issues"], flush=True
+            )
+        synced = synchronize(tables)
+        for camera, s in stats.items():
+            s["first_offset_from_front"] = (
+                s["first_seq"] - stats["front"]["first_seq"]
+                if None not in (s["first_seq"], stats["front"]["first_seq"])
+                else None
+            )
+            s["matched_front"] = sum(camera in r["cameras"] for r in synced)
+        save_json(dest / "sync.json", synced)
+        inventory[clip] = dict(cameras=stats, all_six=sum(len(r["cameras"]) == 6 for r in synced))
+        save_json(out / "inventory.json", inventory)
+    return inventory
+
+
+def source(cfg: dict, camera: str) -> tuple[Path, list[dict]]:
+    out = Path(cfg["output"])
+    clip = cfg["clip"]
+    info = json.loads((out / "inventory.json").read_text())[clip]["cameras"][camera]
+    if info["pts_nonincreasing"]:
+        raise ValueError("Non-increasing PTS")
+    rows = json.loads((out / "manifest" / clip / f"{camera}.json").read_text())
+    return Path(info["file"]), rows
+
+
+def extract(path: Path, rows: list[dict]) -> Iterator[tuple[dict, np.ndarray]]:
+    """Seek to a preceding keyframe, then verify every selected picture by PTS."""
+    wanted = {r["pts"]: r for r in rows}
+    if not wanted:
+        return
+    if len(wanted) != len(rows):
+        raise ValueError("Repeated PTS")
+    with av.open(str(path)) as container:
+        stream = container.streams.video[0]
+        stream.thread_count = 4
+        container.seek(min(wanted), stream=stream, backward=True)
+        for frame in container.decode(stream):
+            if frame.pts in wanted:
+                yield wanted.pop(frame.pts), frame.to_ndarray(format="bgr24")
+                if not wanted:
+                    return
+    raise ValueError(f"Missing requested PTS {list(wanted)[:5]}")

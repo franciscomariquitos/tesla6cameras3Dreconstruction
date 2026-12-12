@@ -1,0 +1,18 @@
+{
+  "raw": "data/raw",
+  "telemetry": "data/telemetry",
+  "output": "results/oeiras",
+  "clip": "2026-12-04_15-14-37",
+  "interval": [17,22],
+  "rig": "data/pointclouds/v3/poses_e_intrinsecos.npz",
+  "calibration": "data/calibration/tesla_calibration_6_cameras.zip",
+  "planes": "data/pointclouds/v3/diagnostico/planes.json",
+  "mesh": "data/pointclouds/v3/Oeiras_16_30s.glb",
+  "faceninja": "references/diy-tesla-fsd-reality-view",
+  "title": "Oeiras",
+  "photo_width": 960,
+  "photo_stride": 3,
+  "sigma_m": 0.045,
+  "max_gap_s": 0.5,
+  "height_m": 1.45
+}
