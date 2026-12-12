@@ -54,6 +54,12 @@ try{
    await seek(22.3);
    await page.uncheck("#road");
  }
+ await page.click('[data-mode="compare"]');
+ await page.waitForFunction(()=>document.querySelector("#rectified").naturalWidth>0);
+ await shot("compare");
+ await page.locator("#wipe").evaluate(el=>{el.value=0;el.dispatchEvent(new Event('input'))});
+ await shot("reprojected");
+ await page.click('[data-mode="chase"]');
  await page.uncheck("#mesh");await page.check("#points");
  await shot("points");
  assert.ok((await state()).samples>0);

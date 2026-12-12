@@ -71,6 +71,8 @@ end_header
     tl = json.loads((scene / "timeline.json").read_text())
     assert tl["frames"][1]["T_we"][3] == 0.1
     assert (scene / tl["frames"][1]["front"]).exists()
+    assert (scene / tl["frames"][1]["rectified"]).exists()
+    np.testing.assert_array_equal(tl["front_camera"]["K"], np.eye(3))
     assert (scene.parent / "index.html").exists()
     assert (scene.parent / "addons/math/ColorSpaces.js").exists()
     decode = runpy.run_path(REF + "/tools/export_web3d.py")["decode_spz"]

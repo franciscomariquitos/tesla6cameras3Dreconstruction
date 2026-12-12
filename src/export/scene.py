@@ -148,10 +148,18 @@ def build(cfg: dict) -> None:
     road = ground_plane(cfg)
     frames = []
     width = cfg["photo_width"]
+    cam = rig.cameras["front"]
+    size = (width, round(width * cam.size[1] / cam.size[0]))
+    maps = cam.maps(size)
+    front = dict(K=cam.scaled(size).K.tolist(), size=size, T_ego_cam=cam.T_ego_cam.ravel().tolist())
     for (row, bgr), T in zip(extract(video, selected), poses, strict=True):
         if row != selected[len(frames)]:
             raise ValueError("Non-monotone frame selection")
         h, w = bgr.shape[:2]
+        if (w, h) != cam.size:
+            raise ValueError("Front calibration and image dimensions disagree")
+        calibrated = f"rectified/{row['frame_seq_no']}.jpg"
+        save_image(scene / calibrated, cv2.remap(bgr, *maps, cv2.INTER_LINEAR))
         name = f"front/{row['frame_seq_no']}.jpg"
         save_image(
             scene / name,
@@ -168,6 +176,7 @@ def build(cfg: dict) -> None:
                 T_we=T.ravel().tolist(),
                 ground=ground,
                 front=name,
+                rectified=calibrated,
                 objects=None,
             )
         )
@@ -183,6 +192,7 @@ def build(cfg: dict) -> None:
     spz(cfg, xyz, rgb, scene / "static.spz")
     timeline = dict(
         title=cfg["title"],
+        front_camera=front,
         fps=float(1 / np.median(np.diff(times))),
         obj_fps=0,
         obj_cap=0,

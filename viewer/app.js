@@ -26,6 +26,30 @@ let updateObjects=()=>{};
 const target = new V(), direction = new V(), vehicle = new T.Group();
 world.add(vehicle);
 const layers = {};
+let calibrated;
+const fog=scene.fog;
+function compare(){
+  const frame=frames[lastIndex];
+  const photo=el("rectified");
+  if(photo.dataset.seq!==String(frame.frame_seq_no)){
+    photo.src="./scene/"+frame.rectified;
+    photo.dataset.seq=frame.frame_seq_no;
+  }
+  // Match object-fit:cover exactly, including the off-centre OpenCV principal point.
+  const {K,size:[w,h],T_ego_cam}=calibrated;
+  const scale=Math.max(innerWidth/w,innerHeight/h);
+  const cx=(K[0][2]+.5-w/2)*scale+innerWidth/2;
+  const cy=(K[1][2]+.5-h/2)*scale+innerHeight/2;
+  const dx=camera.near/(K[0][0]*scale),dy=camera.near/(K[1][1]*scale);
+  camera.projectionMatrix.makePerspective(-cx*dx,(innerWidth-cx)*dx,cy*dy,-(innerHeight-cy)*dy,camera.near,camera.far);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  // Local OpenGL camera axes to OpenCV, then to the rig, world, and Three.js.
+  const matrix=new T.Matrix4().makeRotationX(-Math.PI/2)
+    .multiply(new T.Matrix4().set(...frame.T_we))
+    .multiply(new T.Matrix4().set(...T_ego_cam))
+    .multiply(new T.Matrix4().makeScale(1,-1,-1));
+  matrix.decompose(camera.position,camera.quaternion,camera.scale);
+}
 function fail(e){
   console.error(e);
   state.errors.push(String(e));
@@ -130,6 +154,7 @@ function placeCamera(reset=false){
   const mode=state.mode;
   controls.enabled=mode==="free"||mode==="orbit";
   controls.enablePan=mode==="free";
+  if(mode==="compare"){compare();return;}
   if(mode==="chase"||mode==="top"||reset){
     const top=mode==="top";
     const side=mode==="orbit"||mode==="free";
@@ -147,6 +172,12 @@ function placeCamera(reset=false){
 }
 function mode(name){
   state.mode=name;
+  const comparing=name==="compare";
+  vehicle.visible=!comparing;
+  el("comparison").hidden=!comparing;
+  scene.fog=comparing?null:fog;
+  for(const [key,group] of Object.entries(layers))group.visible=comparing?key==="mesh":el(key).checked;
+  camera.updateProjectionMatrix();
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===name));
   placeCamera(true);
   dirty=true;
@@ -182,6 +213,9 @@ async function boot(){
   loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx);
   const tl=await (await fetchLocal("timeline.json")).json();
   frames=tl.frames;
+  calibrated=tl.front_camera;
+  document.querySelector('[data-mode="compare"]').hidden=!calibrated||!tl.mesh;
+  el("wipe").oninput=e=>el("comparison").style.setProperty("--split",e.target.value+"%");
   for(const f of frames){
     f.p=new V(); f.q=new T.Quaternion();
     new T.Matrix4().set(...f.T_we).decompose(f.p,f.q,new V());

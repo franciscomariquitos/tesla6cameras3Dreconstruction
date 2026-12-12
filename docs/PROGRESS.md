@@ -35,3 +35,7 @@ Attached the photographic atlas and two amber model tracks. Checked them with an
 ## 8 · Reconstruction handoff
 
 Ran `python -m src prepare`. Exported 104 rectified views with static masks, K and camera transforms. Replayed all 14737 V3 observations, matching archived reprojection residuals within 1.5e-12 px. The standalone V3 dense_pair test (16.9983 and 17.501 s) produced 7942 supported samples and 8741 faces. Inspected pair/preview.jpg. Its output stays separate from the viewer. Eighteen tests passed. Added an untested 12 GB CUDA profile and backend interfaces.
+
+## 9 · Calibrated front comparison
+
+Rebuilt 169 raw and rectified photos. In Compare mode the OpenCV intrinsics and full camera transform control the WebGL perspective, with a draggable image/mesh wipe. Chrome test passed and screenshots show alignment of the sign and façade, missing background and incomplete street surfaces. This view hides display extras to isolate V3.
