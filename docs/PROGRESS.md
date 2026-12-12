@@ -23,3 +23,7 @@ Four-frame CPU smoke test then 57 front images across the V3 span. Inspected ann
 ## 5 · Metric candidates
 
 Ran `python -m src localize`. Of 170 detections, 40 gave tracked contacts within range and sensitivity thresholds. A motorcycle was provisionally classified stationary. A car remains unknown. No forced moving labels or landmark positions. Analytical motion, intersection and triangulation tests now include separate finite perturbation and out-of-range rejection cases.
+
+## 6 · Ground atlas
+
+Tested 2, 5 and 10 cm texels. At 5 cm, 57 front images cover 86.45% of a 3.2 m wide corridor around V3 poses. Added eight images per other camera, then increased rear to 15 after finding a gap. All corridor cells now have at least one projection. Pillars contribute zero under the current visibility policy. This is projection coverage only. Inspected coverage and colour. Fifteen tests passed.

@@ -60,7 +60,7 @@ def localize(cfg: dict) -> None:
     stats = Counter()
     observations = []
     groups = defaultdict(list)
-    for camera in cfg["inference"]["cameras"]:
+    for camera in opts["cameras"]:
         path = out / "inference" / cfg["clip"] / camera / "frames.json"
         records = json.loads(path.read_text())["frames"]
         transforms = rig.at([r["t"] for r in records])

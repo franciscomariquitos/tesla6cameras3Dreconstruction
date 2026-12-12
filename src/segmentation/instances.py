@@ -144,7 +144,7 @@ def serialize(
     )
 
 
-def infer(cfg: dict, limit: int | None = None) -> None:
+def infer(cfg: dict, limit: int | None = None, cameras: list[str] | None = None) -> None:
     out = Path(cfg["output"])
     opts = cfg["inference"]
     weights = Path(opts["weights"])
@@ -163,7 +163,7 @@ def infer(cfg: dict, limit: int | None = None) -> None:
     torch.set_num_threads(opts["threads"])
     cv2.setNumThreads(2)
     sync = json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text())
-    for camera in opts["cameras"]:
+    for camera in cameras or opts["cameras"]:
         dest = out / "inference" / cfg["clip"] / camera
         video, rows = source(cfg, camera)
         selected = [
@@ -171,7 +171,8 @@ def infer(cfg: dict, limit: int | None = None) -> None:
             for r in sync
             if camera in r["cameras"] and opts["interval"][0] <= r["t"] <= opts["interval"][1]
         ]
-        selected = selected[:: opts["stride"]][: limit or opts["limit"]]
+        stride = opts.get("camera_strides", {}).get(camera, opts["stride"])
+        selected = selected[::stride][: limit or opts["limit"]]
         if not selected:
             raise ValueError(f"No {camera} frames in interval")
         model = YOLO(str(weights))
