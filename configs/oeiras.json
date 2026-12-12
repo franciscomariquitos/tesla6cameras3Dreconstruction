@@ -48,5 +48,49 @@
     ],
     "stride": 9,
     "limit": 60
+  },
+  "localization": {
+    "pitch_deg": 0.5,
+    "height_m": 0.05,
+    "row_px": 3,
+    "range_m": 36,
+    "max_shift_m": 4,
+    "min_samples": 6,
+    "min_span_s": 1.5,
+    "scatter_m": 0.9,
+    "stationary_mps": 0.3,
+    "moving_mps": 1.5,
+    "templates": {
+      "person": [
+        0.5,
+        0.5,
+        1.7
+      ],
+      "bicycle": [
+        1.75,
+        0.65,
+        1.1
+      ],
+      "motorcycle": [
+        2.1,
+        0.8,
+        1.25
+      ],
+      "car": [
+        4.5,
+        1.9,
+        1.5
+      ],
+      "bus": [
+        12.4,
+        2.89,
+        3.1
+      ],
+      "truck": [
+        5.8,
+        2.58,
+        3.08
+      ]
+    }
   }
 }

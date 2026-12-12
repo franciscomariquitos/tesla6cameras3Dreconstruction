@@ -19,3 +19,7 @@ Ran `python -m src build`. V3 yields 169 timestamped photos, the original GLB an
 ## 4 · Segmentation and tracking
 
 Four-frame CPU smoke test then 57 front images across the V3 span. Inspected annotated images and raw masks. Found a false stop-sign prediction on a round prohibitory sign. Do not treat detector outputs as confirmed landmarks. All 57 validity masks are binary and native-sized. Eleven tests passed. Next use ground contact for tracked movable classes and test a photographic atlas.
+
+## 5 · Metric candidates
+
+Ran `python -m src localize`. Of 170 detections, 40 gave tracked contacts within range and sensitivity thresholds. A motorcycle was provisionally classified stationary. A car remains unknown. No forced moving labels or landmark positions. Analytical motion, intersection and triangulation tests now include separate finite perturbation and out-of-range rejection cases.
