@@ -1,0 +1,32 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dados e resultados
+data/
+results/
+weights/
+
+# Repositorios externos
+references/
+
+# Modelos pesados
+*.pt
+*.pth
+*.onnx
+*.mp4
+*.npz
+*.ply
+*.spz
+
+# Configuracoes privadas
+.env
+.env.*
+*.pem
+
+# JavaScript
+node_modules/
+dist/
