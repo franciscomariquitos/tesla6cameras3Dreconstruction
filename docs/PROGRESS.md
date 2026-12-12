@@ -43,3 +43,7 @@ Rebuilt 169 raw and rectified photos. In Compare mode the OpenCV intrinsics and 
 ## 10 · Cross-artifact validation
 
 Verified 338 exported JPEGs, native masks for 104 camera images and their 215 instance masks against synchronized source records. All frames retained correct IDs, source timestamps, poses and speeds. Integrated clip 2 independently (450 images, 63.827 m). Added a standalone PLY conversion command. Twenty-one tests pass with the private data and demo present. See OVERNIGHT_REPORT.md for commands and limitations.
+
+## 11 · Final launch
+
+Ran the loopback launcher and the Chrome check against port 8802. Added a 12-entry photo decode cache after a cancelled image request during fast seeking. The repeat test checks the displayed JPEG against the selected SEI ID and passed. The runnable entry point is `./scripts/demo.sh`. See README.md and docs/OVERNIGHT_REPORT.md for details.

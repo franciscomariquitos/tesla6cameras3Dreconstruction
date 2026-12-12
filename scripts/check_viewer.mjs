@@ -16,7 +16,11 @@ try{
  console.log(await state());
  assert.ok((await state()).ready);
  const shot=async name=>{
-   await page.waitForFunction(()=>document.querySelector("#front").naturalWidth>0);
+   await page.waitForFunction(()=>{
+     const node=document.querySelector(window.reality.mode==="compare"?"#rectified":"#front");
+     return node.complete&&node.naturalWidth>0&&node.style.visibility==="visible"&&
+       node.src.endsWith("/"+window.reality.seq+".jpg");
+   });
    await page.screenshot({path:"results/"+name+".jpg",quality:90});
  };
  await shot("chase");

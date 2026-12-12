@@ -26,14 +26,35 @@ let updateObjects=()=>{};
 const target = new V(), direction = new V(), vehicle = new T.Group();
 world.add(vehicle);
 const layers = {};
+// Keep a small window of decoded frames. Fast playback may skip images, so never
+// replace the current frame with a late response from an earlier seek.
+const photos=new Map();
+function photograph(path){
+  if(!photos.has(path)){
+    const image=new Image();
+    image.src="./scene/"+path;
+    photos.set(path,image.decode().then(()=>image));
+    if(photos.size>12)photos.delete(photos.keys().next().value);
+  }
+  return photos.get(path);
+}
+function displayPhoto(node,path,seq){
+  node.dataset.seq=String(seq);
+  node.style.visibility="hidden";
+  photograph(path).then(image=>{
+    if(node.dataset.seq!==String(seq))return;
+    node.src=image.src;
+    node.style.visibility="visible";
+  }).catch(fail);
+}
 let calibrated;
 const fog=scene.fog;
 function compare(){
   const frame=frames[lastIndex];
   const photo=el("rectified");
   if(photo.dataset.seq!==String(frame.frame_seq_no)){
-    photo.src="./scene/"+frame.rectified;
-    photo.dataset.seq=frame.frame_seq_no;
+    displayPhoto(photo,frame.rectified,frame.frame_seq_no);
+    for(let b=lastIndex+1;b<Math.min(lastIndex+4,frames.length);b++)photograph(frames[b].rectified).catch(fail);
   }
   // Match object-fit:cover exactly, including the off-centre OpenCV principal point.
   const {K,size:[w,h],T_ego_cam}=calibrated;
@@ -139,9 +160,9 @@ function pose(time){
   if(k!==lastIndex){
     lastIndex=k;
     const r=frames[k];
-    el("front").src="./scene/"+r.front;
+    displayPhoto(el("front"),r.front,r.frame_seq_no);
     el("seq").textContent="SEI "+r.frame_seq_no;
-    for(let b=k+1;b<Math.min(k+4,frames.length);b++) (new Image()).src="./scene/"+frames[b].front;
+    for(let b=k+1;b<Math.min(k+4,frames.length);b++) photograph(frames[b].front).catch(fail);
     el("speed").textContent=(r.speed_mps*3.6).toFixed(1);
     state.seq=r.frame_seq_no;
   }
