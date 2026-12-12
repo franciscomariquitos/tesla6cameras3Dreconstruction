@@ -10,8 +10,8 @@ import json
 import shutil
 import struct
 from collections import Counter, defaultdict, deque
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 from zipfile import ZipFile
 
 import av

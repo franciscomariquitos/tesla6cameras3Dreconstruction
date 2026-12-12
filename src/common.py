@@ -26,4 +26,4 @@ def save_json(path: Path, value: object) -> None:
 def save_image(path: Path, image, quality: int = 92) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not cv2.imwrite(str(path), image, [cv2.IMWRITE_JPEG_QUALITY, quality]):
-        raise IOError(path)
+        raise OSError(path)

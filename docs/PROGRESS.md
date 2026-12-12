@@ -11,3 +11,7 @@ Implemented and ran the equivalent of `python -m src audit` on both recordings. 
 ## 2 · Trajectory and rig
 
 Ran `python -m src poses`. The 181 pictures cover 16.9983–21.9994 s and 19.205536 m of integrated travel. Inspected trajectory.png. GPS comparison RMS is 0.127516 m over this window. Verified the 36 V3 timestamps and IDs, composed camera poses and all six scaled intrinsics. Eight tests passed. Next export the synchronized mesh scene.
+
+## 3 · Local interactive export
+
+Ran `python -m src build`. V3 yields 169 timestamped photos, the original GLB and 271956 RGB samples exported via the original FaceNinja SPZ writer. Independently converted the 51655-point V1 PLY, which includes extreme coordinates and remains unregistered. Chrome with SwiftShader passed playback, scrub, modes and layer checks. Reviewed four screenshots. Chase framing needed more room for the car. Nine pytest cases now pass including a synthetic MP4-to-viewer export. Next run short front segmentation and tracking on CPU.

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oeiras · Reality View</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./addons/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Interactive street reconstruction"></canvas>
+<header>
+ <div class="brand"><svg width="37" height="37" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 13 18 5l14 8-14 8zM4 19l14 8 14-8M4 25l14 8 14-8"/></svg>
+ <div><h1 id="title">Oeiras</h1><small>REALITY VIEW</small></div></div>
+ <nav class="glass" aria-label="View mode"><button data-mode="chase" aria-pressed="true">Chase</button><button data-mode="top">Top-down</button><button data-mode="orbit">Orbit</button><button data-mode="free">Free</button></nav>
+ <div class="stamp"><span id="source"></span><small id="capture"></small></div>
+</header>
+<details class="glass" id="layers" open>
+ <summary>Layers</summary>
+ <label><input id="mesh" type="checkbox" checked>Textured mesh</label>
+ <label title="Untrained point samples"><input id="points" type="checkbox">RGB points</label>
+ <label><input id="route" type="checkbox" checked>Vehicle path</label>
+ <label><input id="road" type="checkbox" disabled>Ground atlas</label>
+ <label><input id="objects" type="checkbox" disabled>Est. objects</label>
+ <label><input id="photo" type="checkbox" checked>Front camera</label>
+</details>
+<div id="status" role="status" class="glass">Loading local scene…</div>
+<aside id="inset" class="glass"><img id="front" alt="Original front camera at selected frame"><div><small>FRONT</small><span id="seq"></span></div></aside>
+<footer class="glass">
+ <div class="speed"><b id="speed">–</b> km/h</div>
+ <button id="play" aria-label="Play" disabled>▶</button>
+ <time id="time">–</time>
+ <input id="timeline" type="range" min="0" max="1" value="0" step="any" aria-label="Clip time in seconds">
+ <time id="end">–</time>
+ <select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</footer>
+<script type="module" src="app.js"></script>
+</body></html>

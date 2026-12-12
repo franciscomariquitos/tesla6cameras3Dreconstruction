@@ -3,13 +3,14 @@
 import argparse
 
 from src.common import config
+from src.export.scene import build
 from src.geometry.trajectory import trajectory
 from src.ingest.tesla import audit
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["audit", "poses"])
+    parser.add_argument("stage", choices=["audit", "poses", "build"])
     parser.add_argument("--config", default="configs/oeiras.json")
     args = parser.parse_args()
     cfg = config(args.config)
@@ -17,6 +18,8 @@ def main() -> None:
         audit(cfg)
     if args.stage == "poses":
         trajectory(cfg)
+    if args.stage == "build":
+        build(cfg)
 
 
 if __name__ == "__main__":

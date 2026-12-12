@@ -1,0 +1,228 @@
+// Adapted from FaceNinja viewer3d.html, Copyright 2026 FaceNinja, Apache-2.0.
+// Changes: offline dependencies, GLB environment, raw SPZ points, PTS and telemetry,
+// front-origin rig, camera modes, local overlays and controls.
+import * as T from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {KTX2Loader} from "three/addons/loaders/KTX2Loader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+
+const el = id => document.getElementById(id);
+const state = window.reality = {ready:false, playing:false, mode:"chase", errors:[]};
+const V = T.Vector3, up = new V(0,1,0);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(54,1,.08,220);
+const controls = new OrbitControls(camera,el("view"));
+const world = new T.Group();
+world.rotation.x = -Math.PI/2; // (east, north, up) -> (east, up, -north)
+scene.add(world);
+scene.background = new T.Color(0x26394b);
+scene.fog = new T.Fog(0x415767,27,83);
+scene.add(new T.HemisphereLight(0xffffff,0x8292ae,1.8));
+const sun = new T.DirectionalLight(0xfff6dc,2.15);
+sun.position.set(6,14,3);
+scene.add(sun);
+let renderer, loader, frames, t, start, end, ego, lastIndex=-1, prev, dirty=true;
+let updateObjects=()=>{};
+const target = new V(), direction = new V(), vehicle = new T.Group();
+world.add(vehicle);
+const layers = {};
+function fail(e){
+  console.error(e);
+  state.errors.push(String(e));
+  el("status").hidden=false;
+  el("status").textContent=String(e);
+}
+async function fetchLocal(name){
+  const res=await fetch("./scene/"+name);
+  if(!res.ok) throw Error(name+" · HTTP "+res.status);
+  return res;
+}
+function layer(name, group, parent=world){
+  layers[name]=group;
+  parent.add(group);
+  const input=el(name);
+  input.disabled=false;
+  group.visible=input.checked;
+  input.onchange=()=>{group.visible=input.checked;dirty=true;};
+}
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight,false);
+  dirty=true;
+}
+// Decode the v2 degree-zero layout written by tools/export_web3d.py.
+// Display as simple RGB points. There is no trained radiance field.
+async function points(name,sigma){
+  const data = (await fetchLocal(name)).body.pipeThrough(new DecompressionStream("gzip"));
+  const bytes=new Uint8Array(await new Response(data).arrayBuffer());
+  const h=new DataView(bytes.buffer), n=h.getUint32(8,true), unit=2**(-bytes[13]);
+  if(h.getUint32(0,true)!==0x5053474e || h.getUint32(4,true)!==2 || bytes[12]!==0 ||
+     bytes.length!==16+n*19) throw Error("Unsupported SPZ");
+  const xyz=new Float32Array(3*n), rgb=new Float32Array(3*n);
+  for(let i=0;i<xyz.length;i++){
+    xyz[i]=(h.getInt32(16+3*i,true)<<8>>8)*unit;
+    const c=T.MathUtils.clamp((bytes[16+10*n+i]/255-.5)*.28209479/.15+.5,0,1);
+    rgb[i]=c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.BufferAttribute(xyz,3));
+  geo.setAttribute("color",new T.BufferAttribute(rgb,3));
+  state.samples=n;
+  return new T.Points(geo,new T.PointsMaterial({vertexColors:true,size:sigma*2}));
+}
+async function model(name,colour){
+  const g=(await loader.loadAsync(name+".glb")).scene;
+  // CC0 traffic models are Y-up facing +Z. Normalize to ground contact, +X forward.
+  g.applyMatrix4(new T.Matrix4().makeBasis(new V(0,0,1),new V(1,0,0),new V(0,1,0)).transpose());
+  const box=new T.Box3().setFromObject(g,true), c=box.getCenter(new V());
+  g.position.sub(new V(c.x,c.y,box.min.z));
+  g.traverse(m=>{
+    if(!m.isMesh)return;
+    const old=m.material;
+    const paint=old.name.startsWith("paint_body");
+    m.material=new T.MeshStandardMaterial({color:paint?colour:old.color,map:paint?null:old.map,
+      roughness:.5,metalness:.1,side:T.DoubleSide});
+  });
+  const result=new T.Group();
+  result.add(g);
+  return result;
+}
+function path(){
+  const p=frames.map(f=>new V(f.p.x,f.p.y,f.ground+.075));
+  return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p),p.length*2,.045,6,false),
+    new T.MeshBasicMaterial({color:0x50f9e3}));
+}
+function segment(time){
+  let lo=0, hi=frames.length-1;
+  while(hi-lo>1){
+    const mid=(lo+hi)>>1;
+    if(frames[mid].t<=time)lo=mid;
+    else hi=mid;
+  }
+  return [lo,(time-frames[lo].t)/(frames[hi].t-frames[lo].t)];
+}
+function pose(time){
+  const [i,a]=segment(time), j=i+1, k=a<.5?i:j;
+  const f=frames[i], g=frames[j];
+  vehicle.position.lerpVectors(f.p,g.p,a);
+  vehicle.position.z=T.MathUtils.lerp(f.ground,g.ground,a)+.035;
+  vehicle.quaternion.slerpQuaternions(f.q,g.q,a);
+  const forward=new V(1,0,0).applyQuaternion(vehicle.quaternion);
+  direction.set(forward.x,0,-forward.y).normalize();
+  const p=vehicle.position;
+  target.set(p.x,p.z,-p.y);
+  if(k!==lastIndex){
+    lastIndex=k;
+    const r=frames[k];
+    el("front").src="./scene/"+r.front;
+    el("seq").textContent="SEI "+r.frame_seq_no;
+    for(let b=k+1;b<Math.min(k+4,frames.length);b++) (new Image()).src="./scene/"+frames[b].front;
+    el("speed").textContent=(r.speed_mps*3.6).toFixed(1);
+    state.seq=r.frame_seq_no;
+  }
+  updateObjects(time);
+  el("time").textContent=time.toFixed(2)+" s";
+  el("timeline").value=time;
+  state.time=time;
+}
+function placeCamera(reset=false){
+  const mode=state.mode;
+  controls.enabled=mode==="free"||mode==="orbit";
+  controls.enablePan=mode==="free";
+  if(mode==="chase"||mode==="top"||reset){
+    const top=mode==="top";
+    const side=mode==="orbit"||mode==="free";
+    camera.position.copy(target).addScaledVector(direction,top?-.02:side?-6:-8.6);
+    camera.position.y+=top?17:side?6:4.4;
+    if(side)camera.position.addScaledVector(new V().crossVectors(direction,up),5);
+    controls.target.copy(target).addScaledVector(direction,side?0:top?1:2.9);
+    controls.target.y+=top?0:.45;
+    controls.update();
+  }else if(mode==="orbit"){
+    camera.position.add(target.clone().sub(controls.target));
+    controls.target.copy(target);
+    controls.update();
+  }
+}
+function mode(name){
+  state.mode=name;
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===name));
+  placeCamera(true);
+  dirty=true;
+}
+function setPlaying(value){
+  state.playing=value;
+  prev=performance.now();
+  el("play").textContent=value?"Ⅱ":"▶";
+  el("play").setAttribute("aria-label",value?"Pause":"Play");
+}
+function animate(now){
+  if(state.playing){
+    t+=Math.max(0,now-prev)/1000*Number(el("rate").value);
+    if(t>end)t=start+(t-start)%(end-start);
+    dirty=true;
+  }
+  prev=now;
+  if(dirty){
+    dirty=false;
+    pose(t);
+    placeCamera();
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(animate);
+}
+async function boot(){
+  renderer=new T.WebGLRenderer({canvas:el("view"),antialias:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  resize();
+  window.addEventListener("resize",resize);
+  controls.addEventListener("change",()=>{dirty=true;});
+  const ktx=new KTX2Loader().setTranscoderPath("./addons/libs/basis/").detectSupport(renderer);
+  loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx);
+  const tl=await (await fetchLocal("timeline.json")).json();
+  frames=tl.frames;
+  for(const f of frames){
+    f.p=new V(); f.q=new T.Quaternion();
+    new T.Matrix4().set(...f.T_we).decompose(f.p,f.q,new V());
+  }
+  start=frames[0].t; end=frames.at(-1).t;
+  t=T.MathUtils.clamp(Number(new URLSearchParams(location.search).get("t")??(start+.25*(end-start))),start,end);
+  el("title").textContent=tl.title;
+  el("capture").textContent=tl.clip.replace("_","  ·  ");
+  el("source").textContent=tl.provenance;
+  el("end").textContent=end.toFixed(2)+" s";
+  Object.assign(el("timeline"),{min:start,max:end,value:t});
+  el("photo").onchange=()=>{el("inset").hidden=!el("photo").checked;};
+  el("front").onclick=()=>el("inset").classList.toggle("large");
+  if(innerWidth<800)el("layers").open=false;
+  layer("route",path());
+  el("status").textContent="Loading street and vehicle…";
+  const loaded=await Promise.all([model("suv",0xe7f4ff),points(tl.static,tl.sigma),
+    tl.mesh?loader.loadAsync("./scene/"+tl.mesh):null]);
+  ego=loaded[0];
+  ego.position.x=-.8; // illustrative front-camera lever arm
+  vehicle.add(ego);
+  if(loaded[2])layer("mesh",loaded[2].scene,scene);
+  else {el("mesh").checked=false;el("mesh").disabled=true;el("points").checked=true;}
+  layer("points",loaded[1]);
+  el("points").parentElement.title=tl.point_source+" · untrained";
+  if(tl.atlas||tl.semantic){
+    const {overlays}=await import("./overlays.js");
+    updateObjects=await overlays({tl,layer,model,fetchLocal,el});
+  }
+  ktx.dispose();
+  document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>mode(b.dataset.mode));
+  el("play").disabled=false;
+  el("play").onclick=()=>setPlaying(!state.playing);
+  el("timeline").oninput=e=>{setPlaying(false);t=Number(e.target.value);dirty=true;};
+  window.addEventListener("keydown",e=>{
+    if(e.code==="Space"&&!["BUTTON","SELECT","INPUT","SUMMARY"].includes(e.target.tagName)){
+      e.preventDefault();setPlaying(!state.playing);
+    }
+  });
+  animate(performance.now());
+  el("status").hidden=true;
+  state.ready=true;
+}
+boot().catch(fail);

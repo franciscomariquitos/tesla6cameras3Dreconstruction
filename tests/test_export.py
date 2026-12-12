@@ -1,0 +1,79 @@
+"""Small end-to-end export from a synthetic standardized manifest."""
+
+import json
+import runpy
+from pathlib import Path
+
+import av
+import numpy as np
+
+from src.common import save_json
+from src.export.scene import build
+
+REF = "references/diy-tesla-fsd-reality-view"
+
+
+def test_scene(tmp_path):
+    cfg = dict(
+        clip="fixture",
+        output=str(tmp_path),
+        photo_width=64,
+        photo_stride=1,
+        rig=str(tmp_path / "poses.npz"),
+        calibration=str(tmp_path),
+        title="Synthetic",
+        cloud=str(tmp_path / "rgb.ply"),
+        sigma_m=0.05,
+        provenance="synthetic",
+        faceninja=REF,
+    )
+    path = tmp_path / "video.mp4"
+    with av.open(str(path), "w") as c:
+        stream = c.add_stream("mpeg4", rate=10)
+        stream.width, stream.height = 64, 48
+        for i in range(3):
+            f = av.VideoFrame.from_ndarray(
+                np.full((48, 64, 3), 40 + i * 80, np.uint8), format="bgr24"
+            )
+            c.mux(stream.encode(f))
+        c.mux(stream.encode())
+    with av.open(str(path)) as c:
+        rows = [
+            dict(pts=f.pts, index=i, t=float(f.time), frame_seq_no=i + 10, vehicle_speed_mps=1.0)
+            for i, f in enumerate(c.decode(video=0))
+        ]
+    dest = tmp_path / "manifest/fixture"
+    save_json(
+        tmp_path / "inventory.json",
+        {"fixture": {"cameras": {"front": {"file": str(path), "pts_nonincreasing": 0}}}},
+    )
+    save_json(dest / "front.json", rows)
+    save_json(dest / "sync.json", [{**r, "cameras": {"front": r["index"]}} for r in rows])
+    T = np.tile(np.eye(4), (2, 1, 1))
+    T[1, 0, 3] = 0.2
+    np.savez(cfg["rig"], times=[0, 0.2], T_world_ego=T, T_ego_cam=[np.eye(4)], cameras=["front"])
+    np.savez(tmp_path / "front.npz", K=np.eye(3), image_size=[64, 48], dist=np.zeros(5))
+    Path(cfg["cloud"]).write_text("""ply
+format ascii 1.0
+element vertex 2
+property float x
+property float y
+property float z
+property uchar red
+property uchar green
+property uchar blue
+end_header
+-1 0 0 255 0 0
+1 0 0 0 255 0
+""")
+    build(cfg)
+    scene = tmp_path / "web/scene"
+    tl = json.loads((scene / "timeline.json").read_text())
+    assert tl["frames"][1]["T_we"][3] == 0.1
+    assert (scene / tl["frames"][1]["front"]).exists()
+    assert (scene.parent / "index.html").exists()
+    assert (scene.parent / "addons/math/ColorSpaces.js").exists()
+    decode = runpy.run_path(REF + "/tools/export_web3d.py")["decode_spz"]
+    xyz, rgb, _, _ = decode((scene / tl["static"]).read_bytes())
+    np.testing.assert_allclose(xyz[:, 0], [-1, 1])
+    np.testing.assert_allclose(rgb, [[255, 0, 0], [0, 255, 0]], atol=1)

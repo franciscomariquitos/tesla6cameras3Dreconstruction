@@ -3,7 +3,10 @@
   "telemetry": "data/telemetry",
   "output": "results/oeiras",
   "clip": "2026-12-04_15-14-37",
-  "interval": [17,22],
+  "interval": [
+    17,
+    22
+  ],
   "rig": "data/pointclouds/v3/poses_e_intrinsecos.npz",
   "calibration": "data/calibration/tesla_calibration_6_cameras.zip",
   "planes": "data/pointclouds/v3/diagnostico/planes.json",
@@ -14,5 +17,8 @@
   "photo_stride": 3,
   "sigma_m": 0.045,
   "max_gap_s": 0.5,
-  "height_m": 1.45
+  "height_m": 1.45,
+  "plane_index": 0,
+  "triangle_stride": 4,
+  "provenance": "V3 \u00b7 provisional"
 }
