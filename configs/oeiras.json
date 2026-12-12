@@ -165,5 +165,10 @@
         "weight": 0.2
       }
     }
+  },
+  "display": {
+    "atlas_m": 0.02,
+    "tracks": true,
+    "max_gap_s": 0.55
   }
 }

@@ -50,3 +50,25 @@ def test_motion():
         assert interpolate(samples, 0.25, 0.3) is None
         assert interpolate(samples, -1, 0.6) is None
         assert motion(samples[:2], opts)["motion"] == "unknown"
+
+
+def test_display_only_within_support():
+    from src.export.overlays import display_tracks
+
+    tr = dict(
+        id="demo/front/1",
+        motion="stationary",
+        label="car",
+        source="synthetic",
+        dimensions_m=[4, 2, 1.4],
+        samples=[
+            dict(t=0.0, xyz=[1, 1, 1], ego_yaw_rad=0),
+            dict(t=0.5, xyz=[3, 1, 1], ego_yaw_rad=0),
+        ],
+    )
+    display = display_tracks([tr], [-1, 0, 0.25, 0.5, 1], 0.6)[0]
+    assert display["positions"] == [[0, 2, 1, 1], [0.25, 2, 1, 1], [0.5, 2, 1, 1]]
+    tr.update(motion="moving", velocity_mps=[0, 2])
+    display = display_tracks([tr], [0, 0.25, 0.5], 0.3)[0]
+    assert display["yaw_rad"] == pytest.approx(np.pi / 2)
+    assert len(display["positions"]) == 2

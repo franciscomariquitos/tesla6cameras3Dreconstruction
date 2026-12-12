@@ -27,3 +27,7 @@ Ran `python -m src localize`. Of 170 detections, 40 gave tracked contacts within
 ## 6 · Ground atlas
 
 Tested 2, 5 and 10 cm texels. At 5 cm, 57 front images cover 86.45% of a 3.2 m wide corridor around V3 poses. Added eight images per other camera, then increased rear to 15 after finding a gap. All corridor cells now have at least one projection. Pillars contribute zero under the current visibility policy. This is projection coverage only. Inspected coverage and colour. Fifteen tests passed.
+
+## 7 · Renderer integration
+
+Attached the photographic atlas and two amber model tracks. Checked them with and without the V3 environment. Added temporary shader cutouts at estimated locations to reduce duplicate renderings, and a 1 m ground reference when estimates are visible. Replaced an unreliable line grid with a shader after screenshot inspection. Sixteen tests and the local Chrome test passed. Next check V3 reprojections, reconstruction handoff, final docs and reproducibility.

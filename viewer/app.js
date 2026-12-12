@@ -203,13 +203,20 @@ async function boot(){
   ego=loaded[0];
   ego.position.x=-.8; // illustrative front-camera lever arm
   vehicle.add(ego);
+  const shadow=new T.Mesh(new T.PlaneGeometry(5.5,2.7),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:"varying vec2 coord;void main(){coord=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:"varying vec2 coord;void main(){float d=length(pow(abs(coord),vec2(3.)));gl_FragColor=vec4(.01,.02,.03,.68*(1.-smoothstep(.15,1.,d)));}"
+  }));
+  shadow.position.set(ego.position.x,0,.065);
+  vehicle.add(shadow);
   if(loaded[2])layer("mesh",loaded[2].scene,scene);
   else {el("mesh").checked=false;el("mesh").disabled=true;el("points").checked=true;}
   layer("points",loaded[1]);
   el("points").parentElement.title=tl.point_source+" · untrained";
   if(tl.atlas||tl.semantic){
     const {overlays}=await import("./overlays.js");
-    updateObjects=await overlays({tl,layer,model,fetchLocal,el});
+    updateObjects=await overlays({tl,layer,model,fetchLocal,el,layers});
   }
   ktx.dispose();
   document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>mode(b.dataset.mode));

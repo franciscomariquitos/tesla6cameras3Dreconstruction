@@ -6,7 +6,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];
  page.on("pageerror",e=>errors.push(String(e)));
- page.on("console",m=>{if(["error","warning"].includes(m.type()))console.log(m.text().slice(0,250));});
+ page.on("console",m=>{if(m.type()==="error")errors.push(m.text());if(["error","warning"].includes(m.type()))console.log(m.text().slice(0,250));});
  page.on("response",r=>{if(!r.ok())errors.push(r.url())});
  const base="http://127.0.0.1:"+(process.env.PORT||"8802");
  await page.route("**/*",route=>route.request().url().startsWith(base+"/")?route.continue():route.abort());
@@ -31,6 +31,28 @@ try{
    await page.click('[data-mode="'+mode+'"]');
    assert.equal((await state()).mode,mode);
    if(mode==="top"||mode==="orbit")await shot(mode);
+ }
+ if(await page.isEnabled("#objects")){
+   await page.check("#objects");
+   assert.equal(await page.isChecked("#mesh"),true);
+   const seek=async seconds=>{
+     await page.locator("#timeline").evaluate((el,time)=>{el.value=time;el.dispatchEvent(new Event('input'))},seconds);
+     await page.waitForFunction(t=>Math.abs(window.reality.time-t)<.001,seconds);
+   };
+   await seek(19.5);
+   await page.waitForFunction(()=>document.querySelector("#legend").textContent.includes("motorcycle"));
+   await shot("motorcycle");
+   await seek(28);
+   await page.waitForFunction(()=>document.querySelector("#legend").textContent.includes("car"));
+   await shot("semantic");
+   await page.uncheck("#mesh");
+   await shot("isolated");
+   await page.check("#mesh");
+   await page.uncheck("#objects");
+   assert.equal(await page.isChecked("#mesh"),true);
+   await shot("late");
+   await seek(22.3);
+   await page.uncheck("#road");
  }
  await page.uncheck("#mesh");await page.check("#points");
  await shot("points");

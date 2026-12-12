@@ -47,3 +47,4 @@ option{background:#0c1928}
  details{top:133px}aside{width:49vw}aside div{font-size:10px;gap:3px}aside small{letter-spacing:.5px}
  footer{gap:6px}#rate{padding:5px}#play{width:32px;height:32px}.speed{display:block;text-align:center}.speed b{display:block}
 }
+#legend{color:#ffd27c;bottom:calc(var(--edge) + 90px);left:var(--edge);max-width:42vw;padding:10px 15px;font-size:13px}
