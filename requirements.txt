@@ -5,3 +5,4 @@ matplotlib==3.10.9
 scipy==1.15.3
 plyfile==1.1.5
 pytest==9.2.0
+pandas==2.3.3

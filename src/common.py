@@ -8,8 +8,14 @@ import cv2
 CAMERAS = ("front", "back", "left_repeater", "right_repeater", "left_pillar", "right_pillar")
 
 
-def config(path: str) -> dict:
+def config(path: str, profile: str | None = None) -> dict:
     cfg = json.loads(Path(path).read_text())
+    if profile:
+        for key, value in json.loads(Path(profile).read_text()).items():
+            if isinstance(value, dict) and key in cfg:
+                cfg[key].update(value)
+            else:
+                cfg[key] = value
     out = Path(cfg["output"]).resolve()
     if not out.is_relative_to(Path("results").resolve()):
         raise ValueError("Keep generated files under results/")

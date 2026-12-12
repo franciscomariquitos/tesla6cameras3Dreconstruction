@@ -1,0 +1,16 @@
+{
+  "output": "results/oeiras-rtx",
+  "inference": {"device": "cuda:0", "weights": "weights/yolo26s-seg.pt", "imgsz": 960, "limit": 96},
+  "future_backend": {
+    "device": "cuda:0",
+    "batch_size": 1,
+    "mixed_precision": true,
+    "mvs_width": 960,
+    "mvs_neighbours": 3,
+    "depth_planes": 96,
+    "tsdf_voxel_m": 0.09,
+    "max_gaussians": 500000,
+    "iterations": 3000,
+    "checkpoint_interval": 250
+  }
+}

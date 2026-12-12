@@ -170,5 +170,28 @@
     "atlas_m": 0.02,
     "tracks": true,
     "max_gap_s": 0.55
+  },
+  "extrinsics": "data/calibration/extrinsics_provisional_v1.json",
+  "handoff": {
+    "width": 960,
+    "grid": 3,
+    "cameras": [
+      "front",
+      "back",
+      "left_repeater",
+      "right_repeater",
+      "left_pillar",
+      "right_pillar"
+    ],
+    "pair_s": [
+      17,
+      17.5
+    ],
+    "v3_dense": "data/pointclouds/v3/codigo/dense.py",
+    "sparse": "data/pointclouds/v3/diagnostico/sparse_bundle_adjustment.npz",
+    "sparse_size": [
+      960,
+      622
+    ]
   }
 }

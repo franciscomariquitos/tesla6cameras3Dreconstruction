@@ -31,3 +31,7 @@ Tested 2, 5 and 10 cm texels. At 5 cm, 57 front images cover 86.45% of a 3.2 m w
 ## 7 · Renderer integration
 
 Attached the photographic atlas and two amber model tracks. Checked them with and without the V3 environment. Added temporary shader cutouts at estimated locations to reduce duplicate renderings, and a 1 m ground reference when estimates are visible. Replaced an unreliable line grid with a shader after screenshot inspection. Sixteen tests and the local Chrome test passed. Next check V3 reprojections, reconstruction handoff, final docs and reproducibility.
+
+## 8 · Reconstruction handoff
+
+Ran `python -m src prepare`. Exported 104 rectified views with static masks, K and camera transforms. Replayed all 14737 V3 observations, matching archived reprojection residuals within 1.5e-12 px. The standalone V3 dense_pair test (16.9983 and 17.501 s) produced 7942 supported samples and 8741 faces. Inspected pair/preview.jpg. Its output stays separate from the viewer. Eighteen tests passed. Added an untested 12 GB CUDA profile and backend interfaces.
