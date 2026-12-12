@@ -132,6 +132,7 @@ def trajectory(cfg: dict) -> None:
     if len(valid):
         ax[1, 0].plot(*(gps + p[valid[0], :2]).T, ".", label="GPS", alpha=0.6)
     ax[1, 0].set(xlabel="East (m)", ylabel="North (m)", aspect="equal")
+    ax[1, 0].set_adjustable("datalim")
     ax[1, 1].plot(t, a["distance_m"], label="Travelled")
     ax[1, 1].plot(t, a["displacement_m"], "--", label="Displacement")
     ax[1, 1].set(xlabel="Front PTS (s)", ylabel="Metres")

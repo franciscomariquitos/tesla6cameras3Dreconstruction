@@ -39,3 +39,7 @@ Ran `python -m src prepare`. Exported 104 rectified views with static masks, K a
 ## 9 · Calibrated front comparison
 
 Rebuilt 169 raw and rectified photos. In Compare mode the OpenCV intrinsics and full camera transform control the WebGL perspective, with a draggable image/mesh wipe. Chrome test passed and screenshots show alignment of the sign and façade, missing background and incomplete street surfaces. This view hides display extras to isolate V3.
+
+## 10 · Cross-artifact validation
+
+Verified 338 exported JPEGs, native masks for 104 camera images and their 215 instance masks against synchronized source records. All frames retained correct IDs, source timestamps, poses and speeds. Integrated clip 2 independently (450 images, 63.827 m). Added a standalone PLY conversion command. Twenty-one tests pass with the private data and demo present. See OVERNIGHT_REPORT.md for commands and limitations.

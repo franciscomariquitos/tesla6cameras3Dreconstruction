@@ -58,3 +58,22 @@ def test_basis_and_pose():
     np.testing.assert_allclose(rig.at([1.5])[0, :3, 0], [0.5**0.5, 0.5**0.5, 0])
     with pytest.raises(ValueError):
         rig.at([3])
+
+
+def test_real_v3_adapter():
+    from pathlib import Path
+
+    from src.common import config
+    from src.geometry.rig import calibration, load_rig, provisional
+
+    cfg = config("configs/oeiras.json")
+    if not Path(cfg["rig"]).exists():
+        pytest.skip("Private V3 input absent")
+    rig = load_rig(cfg)
+    ext = provisional(Path(cfg["extrinsics"]))
+    np.testing.assert_array_equal(ext["front"][:3, :3], OPTICAL_TO_FLU)
+    mat = calibration(Path("data/calibration/K_front.mat"), "front", ext["front"])
+    np.testing.assert_allclose(mat.K, rig.cameras["front"].K, atol=1e-5)
+    assert sum(c.fisheye for c in rig.cameras.values()) == 5
+    assert rig.ids.shape == (36,)
+    np.testing.assert_allclose(rig.at(rig.times), rig.poses, atol=1e-8)

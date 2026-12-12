@@ -193,5 +193,11 @@
       960,
       622
     ]
-  }
+  },
+  "inventory_roots": [
+    "data/raw",
+    "data/telemetry",
+    "data/calibration",
+    "data/pointclouds"
+  ]
 }

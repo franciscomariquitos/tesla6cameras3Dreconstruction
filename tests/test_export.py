@@ -79,3 +79,18 @@ end_header
     xyz, rgb, _, _ = decode((scene / tl["static"]).read_bytes())
     np.testing.assert_allclose(xyz[:, 0], [-1, 1])
     np.testing.assert_allclose(rgb, [[255, 0, 0], [0, 255, 0]], atol=1)
+    from src.validation import check_scene
+
+    assert check_scene(cfg)["images_checked"] == 6
+
+
+def test_reject_interpolated_binary_mask(tmp_path):
+    import pytest
+
+    from src.common import save_image
+    from src.validation import binary
+
+    path = tmp_path / "test.png"
+    save_image(path, np.array([[0, 255, 1]], np.uint8))
+    with pytest.raises(ValueError):
+        binary(path, (3, 1))

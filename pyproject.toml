@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
 testpaths=["tests"]
+addopts="--disable-plugin-autoload"
 pythonpath=["."]
 [tool.ruff]
 target-version="py310"
