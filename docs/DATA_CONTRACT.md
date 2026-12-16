@@ -22,7 +22,15 @@ Input names are CLIP-CAMERA.mp4 or ZIP members of that form. Camera order in V3 
 
 ## Replacement geometry
 
-To use Person 1's definitive solution, create a JSON profile overriding the relevant top-level keys in configs/oeiras.json. A nested object is merged one level deep. Use a distinct output directory under results/ and rerun audit there.
+| Source | Use |
+| --- | --- |
+| Synthetic fixtures | Analytical tests and the synthetic export test build their own rig and registered cloud. |
+| Experimental V3 | The default Oeiras configuration reads the existing V3 rig and GLB in place. |
+| Definitive Person 1 handoff | Supply calibrated camera models, extrinsics, timestamped poses and a registered metric point cloud for the same recording and world frame. Deposit the bundle locally under data/person1_input/. |
+
+V1 stays in its own coordinate frame and can be exported independently with `spz`. The output of `poses` uses its own provisional telemetry origin. Register any source explicitly before combining it with a different world frame.
+
+To use Person 1's definitive solution, create a JSON profile overriding the relevant top-level keys in configs/oeiras.json. A nested object is merged one level deep. Override rig, calibration, cloud and provenance together, plus clip and time ranges if needed. Set mesh to null for cloud-only viewing. Supply a registered plane or select the documented fallback explicitly. Use a distinct output directory under results/ and rerun audit there.
 
 | Input | Required representation |
 | --- | --- |
@@ -30,7 +38,7 @@ To use Person 1's definitive solution, create a JSON profile overriding the rele
 | calibration | ZIP or directory of CAMERA.npz files with K (3,3), image_size (2,), dist and model. A model containing fisheye uses OpenCV fisheye, otherwise pinhole. The camera API can also read a single pinhole MAT. |
 | extrinsics | Optional fallback when T_ego_cam is absent. Requires camera_to_front_R and camera_center_in_front_m per camera in the supplied front-relative convention. |
 | mesh | Registered, self-contained Y-up GLB. Set null for cloud-only export. The automatic texture sampler expects the V3 packed layout. Provide a cloud for other GLB layouts. |
-| cloud | Optional registered world Z-up RGB PLY, vertex properties x, y, z, red, green, blue with byte colours. Required without a mesh. |
+| cloud | Registered world Z-up RGB PLY, vertex properties x, y, z, red, green, blue with byte colours. Required for the Person 1 handoff and for cloud-only export. The default V3 preview can sample its supplied GLB. |
 | planes | JSON list of near-horizontal planes with normal and center. plane_index selects an entry. Use null for an explicitly assumed z = 0 plane. |
 | handoff | Set sparse and v3_dense to null to disable V3-specific diagnostics on unrelated geometry. Match the camera list and intervals to the new recording. |
 | provenance | User-facing label for the geometry source and its validation status. |

@@ -17,10 +17,10 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
-from src.common import save_image, save_json
-from src.export.scene import spz
-from src.geometry.rig import Rig, load_rig
-from src.ingest.tesla import extract, source
+from src.person2.export.scene import spz
+from src.shared.common import save_image, save_json
+from src.shared.geometry.rig import Rig, load_rig
+from src.shared.ingest.tesla import extract, source
 
 
 @dataclass

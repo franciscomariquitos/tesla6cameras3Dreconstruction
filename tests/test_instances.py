@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from src.segmentation.instances import contact, serialize, track_key, valid_mask
+from src.person2.segmentation.instances import contact, serialize, track_key, valid_mask
 
 
 def test_support_and_landmark():

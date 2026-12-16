@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from src.geometry.localize import Bearing, estimate, intersect, triangulate
-from src.geometry.rig import OPTICAL_TO_FLU, Camera, transform
-from src.tracking.tracks import interpolate, motion
+from src.person2.localization.localize import Bearing, estimate, intersect, triangulate
+from src.person2.tracking.tracks import interpolate, motion
+from src.shared.geometry.rig import OPTICAL_TO_FLU, Camera, transform
 
 
 def test_ground():
@@ -53,7 +53,7 @@ def test_motion():
 
 
 def test_display_only_within_support():
-    from src.export.overlays import display_tracks
+    from src.person2.export.overlays import display_tracks
 
     tr = dict(
         id="demo/front/1",

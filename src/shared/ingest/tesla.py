@@ -17,7 +17,7 @@ from zipfile import ZipFile
 import av
 import numpy as np
 
-from src.common import CAMERAS, save_json
+from src.shared.common import CAMERAS, save_json
 
 FIELDS = {
     3: "frame_seq_no",

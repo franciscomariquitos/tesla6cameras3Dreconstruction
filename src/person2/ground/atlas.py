@@ -9,10 +9,9 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from src.common import save_image, save_json
-from src.export.scene import ground_plane
-from src.geometry.rig import Camera, load_rig
-from src.ingest.tesla import extract, source
+from src.shared.common import save_image, save_json
+from src.shared.geometry.rig import Camera, ground_plane, load_rig
+from src.shared.ingest.tesla import extract, source
 
 
 class Mosaic:

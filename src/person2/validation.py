@@ -1,6 +1,4 @@
-"""Cross-check the real export against local source records. No model or fitting."""
-
-from __future__ import annotations
+"""Validate Person 2 scene and segmentation outputs against shared source records."""
 
 import gzip
 import json
@@ -11,22 +9,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.common import save_json
-from src.geometry.rig import load_rig
-from src.ingest.tesla import source
-from src.segmentation.instances import valid_mask
-
-
-def binary(path: Path, size: tuple[int, int]) -> np.ndarray:
-    im = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
-    if (
-        im is None
-        or im.dtype != np.uint8
-        or im.shape != size[::-1]
-        or np.any((im != 0) & (im != 255))
-    ):
-        raise ValueError(f"Expected a native binary mask at {path}")
-    return im
+from src.person2.segmentation.instances import valid_mask
+from src.shared.geometry.rig import load_rig
+from src.shared.ingest.tesla import source
+from src.shared.validation import binary
 
 
 def check_scene(cfg: dict) -> dict:
@@ -111,17 +97,3 @@ def check_masks(cfg: dict) -> dict:
             track_ids=len(tracks),
         )
     return report
-
-
-def validate(cfg: dict) -> None:
-    out = Path(cfg["output"])
-    files = {
-        str(f): f.stat().st_size
-        for root in cfg.get("inventory_roots", [])
-        for f in sorted(Path(root).rglob("*"))
-        if f.is_file()
-    }
-    save_json(out / "input_files.json", files)
-    report = dict(scene=check_scene(cfg), masks=check_masks(cfg))
-    save_json(out / "validation.json", report)
-    print(json.dumps(report, indent=2))

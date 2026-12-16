@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import json
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from src.geometry.rig import Camera
+from src.person2.tracking.tracks import motion
+from src.shared.common import save_json
+from src.shared.geometry.rig import Camera, ground_plane, load_rig
 
 
 def intersect(
@@ -92,3 +97,64 @@ def triangulate(
     ):
         raise ValueError("Inconsistent bearings")
     return point
+
+
+def localize(cfg: dict) -> None:
+    rig = load_rig(cfg)
+    plane = ground_plane(cfg)
+    out = Path(cfg["output"])
+    opts = cfg["localization"]
+    stats = Counter()
+    observations = []
+    groups = defaultdict(list)
+    for camera in opts["cameras"]:
+        path = out / "inference" / cfg["clip"] / camera / "frames.json"
+        records = json.loads(path.read_text())["frames"]
+        transforms = rig.at([r["t"] for r in records])
+        for r, T in zip(records, transforms, strict=True):
+            for d in r["detections"]:
+                if not d["contact_px"] or not d["track"]:
+                    stats["no_contact_or_id"] += 1
+                    continue
+                hit = estimate(rig.cameras[camera], T, d["contact_px"], plane, opts)
+                stats[hit.get("reject", "accepted")] += 1
+                entry = dict(
+                    track=d["track"],
+                    label=d["label"],
+                    t=r["t"],
+                    seq=r["frame_seq_no"],
+                    confidence=d["confidence"],
+                    ego_yaw_rad=float(np.arctan2(T[1, 0], T[0, 0])),
+                    **hit,
+                )
+                observations.append(entry)
+                if "xyz" in hit:
+                    groups[d["track"]].append(entry)
+    tracks = []
+    for key, samples in groups.items():
+        name = Counter(s["label"] for s in samples).most_common(1)[0][0]
+        fit = motion(samples, opts)
+        tracks.append(
+            dict(
+                id=key,
+                label=name,
+                source="estimated",
+                dimensions_m=opts["templates"][name],
+                samples=samples,
+                **fit,
+            )
+        )
+    save_json(
+        out / "tracks.json",
+        dict(stats=stats, parameters=opts, observations=observations, tracks=tracks),
+    )
+    print(stats)
+    for tr in tracks:
+        print(
+            tr["id"],
+            tr["label"],
+            len(tr["samples"]),
+            tr["motion"],
+            tr["velocity_mps"],
+            tr.get("scatter_m"),
+        )

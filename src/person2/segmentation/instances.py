@@ -10,8 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.common import save_image, save_json
-from src.ingest.tesla import extract, source
+from src.shared.common import save_image, save_json
+from src.shared.ingest.tesla import extract, source
 
 MOVABLE = {0, 1, 2, 3, 5, 7}
 

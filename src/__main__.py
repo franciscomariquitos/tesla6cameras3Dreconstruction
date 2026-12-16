@@ -1,18 +1,20 @@
 """Run individual local stages from the project root."""
 
 import argparse
+from functools import partial
 from pathlib import Path
 
-from src.common import config
-from src.export.overlays import attach
-from src.export.scene import build, ply_rgb, spz
-from src.geometry.trajectory import trajectory
-from src.ground.atlas import atlas
-from src.ingest.tesla import audit
-from src.reconstruction.handoff import prepare
-from src.segmentation.instances import infer
-from src.tracking.tracks import localize
-from src.validation import validate
+from src.person2.export.overlays import attach
+from src.person2.export.scene import build, ply_rgb, spz
+from src.person2.ground.atlas import atlas
+from src.person2.localization.localize import localize
+from src.person2.reconstruction.handoff import prepare
+from src.person2.segmentation.instances import infer
+from src.person2.validation import check_masks, check_scene
+from src.shared.common import config
+from src.shared.geometry.trajectory import trajectory
+from src.shared.ingest.tesla import audit
+from src.shared.validation import validate
 
 
 def main() -> None:
@@ -23,7 +25,7 @@ def main() -> None:
         "localize": localize,
         "attach": attach,
         "prepare": prepare,
-        "validate": validate,
+        "validate": partial(validate, checks={"scene": check_scene, "masks": check_masks}),
     }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=[*stages, "infer", "atlas", "spz"])

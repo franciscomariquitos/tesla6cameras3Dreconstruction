@@ -13,7 +13,7 @@ import numpy as np
 from scipy.io import loadmat
 from scipy.spatial.transform import Rotation, Slerp
 
-from src.common import CAMERAS
+from src.shared.common import CAMERAS
 
 OPTICAL_TO_FLU = np.array([[0, 0, 1], [-1, 0, 0], [0, -1, 0]], float)
 WORLD_TO_THREE = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
@@ -177,3 +177,14 @@ def load_rig(cfg: dict) -> Rig:
             [c.scaled((960, 622)).K for c in cameras.values()], a["K"], atol=1e-6
         )
     return Rig(a["times"], poses, cameras, ids)
+
+
+def ground_plane(cfg: dict) -> np.ndarray:
+    """z = ax + by + c, derived from a configurable provisional road plane."""
+    if not cfg.get("planes"):
+        return np.zeros(3)
+    plane = json.loads(Path(cfg["planes"]).read_text())[cfg["plane_index"]]
+    n = np.asarray(plane["normal"])
+    if abs(n[2]) < 0.9:
+        raise ValueError("Expected near-horizontal plane")
+    return np.r_[-n[:2], n @ plane["center"]] / n[2]

@@ -1,7 +1,7 @@
 import numpy as np
 
-from src.geometry.rig import OPTICAL_TO_FLU, Camera, transform
-from src.ground.atlas import Mosaic
+from src.person2.ground.atlas import Mosaic
+from src.shared.geometry.rig import OPTICAL_TO_FLU, Camera, transform
 
 
 def test_masked_atlas(tmp_path):

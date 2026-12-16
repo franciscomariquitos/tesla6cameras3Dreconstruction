@@ -47,3 +47,7 @@ Verified 338 exported JPEGs, native masks for 104 camera images and their 215 in
 ## 11 · Final launch
 
 Ran the loopback launcher and the Chrome check against port 8802. Added a 12-entry photo decode cache after a cancelled image request during fast seeking. The repeat test checks the displayed JPEG against the selected SEI ID and passed. The runnable entry point is `./scripts/demo.sh`. See README.md and docs/OVERNIGHT_REPORT.md for details.
+
+## 12 · Responsibility refactor
+
+Moved shared infrastructure and Person 2 code into explicit packages. Added the private Person 1 geometry handoff directory and updated the ownership, roadmap and data contract. The 21 existing tests and local Chrome check passed. The pre-refactor local tag is `piv-part3-pre-responsibility-refactor`. See [the refactor report](REFACTOR_REPORT.md) for path mapping and regression checks.

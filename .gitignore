@@ -6,7 +6,10 @@ __pycache__/
 .pytest_cache/
 
 # Dados e resultados
-data/
+/data/*
+!/data/person1_input/
+/data/person1_input/*
+!/data/person1_input/README.md
 results/
 weights/
 

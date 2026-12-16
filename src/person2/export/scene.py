@@ -12,9 +12,9 @@ import cv2
 import numpy as np
 from plyfile import PlyData
 
-from src.common import save_image, save_json
-from src.geometry.rig import WORLD_TO_THREE, load_rig
-from src.ingest.tesla import extract, source
+from src.shared.common import save_image, save_json
+from src.shared.geometry.rig import WORLD_TO_THREE, ground_plane, load_rig
+from src.shared.ingest.tesla import extract, source
 
 
 def ply_rgb(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -115,17 +115,6 @@ def install_viewer(cfg: dict, out: Path) -> None:
         shutil.copyfile(ref / file, out / ("FaceNinja-" + file))
     for model in ["suv", "sedan", "bus", "boxtruck", "bicycle", "motorcycle"]:
         shutil.copyfile(ref / f"assets/traffic/{model}.opt.glb", out / f"{model}.glb")
-
-
-def ground_plane(cfg: dict) -> np.ndarray:
-    """z = ax + by + c, derived from a configurable provisional road plane."""
-    if not cfg.get("planes"):
-        return np.zeros(3)
-    plane = json.loads(Path(cfg["planes"]).read_text())[cfg["plane_index"]]
-    n = np.asarray(plane["normal"])
-    if abs(n[2]) < 0.9:
-        raise ValueError("Expected near-horizontal plane")
-    return np.r_[-n[:2], n @ plane["center"]] / n[2]
 
 
 def build(cfg: dict) -> None:

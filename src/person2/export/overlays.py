@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from src.common import save_json
-from src.export.scene import ground_plane, install_viewer
-from src.geometry.rig import load_rig
-from src.tracking.tracks import interpolate
+from src.person2.export.scene import install_viewer
+from src.person2.tracking.tracks import interpolate
+from src.shared.common import save_json
+from src.shared.geometry.rig import ground_plane, load_rig
 
 
 def display_tracks(tracks: list[dict], times: list[float], max_gap: float) -> list[dict]:

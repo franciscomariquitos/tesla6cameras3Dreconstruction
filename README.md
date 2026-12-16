@@ -1,6 +1,20 @@
-# Oeiras Reality View
+# PIV Part III · Person 2 · Oeiras Reality View
 
-Interactive, local playback of **16.0012–30.0023 s** of the first Tesla recording. The scene uses the existing experimental V3 GLB and rig, SEI speed, 169 front photographs, a masked road mosaic and two estimated tracks. The displayed route spans about 49.26 m. Pose estimates, ground geometry and object placement remain provisional.
+This project consumes calibrated geometry to produce object masks and tracks, metric object estimates, a photographic ground atlas, reconstruction handoff files and an interactive viewer. Person 1 supplies the calibrated rig, timestamped poses and registered metric point cloud. Shared code handles Tesla ingestion, SEI synchronization, geometry adapters and provisional telemetry poses. [Responsibilities](docs/RESPONSIBILITIES.md)
+
+The local demo plays **16.0012–30.0023 s** of the first Tesla recording over about 49.26 m. Its environment uses the supplied experimental V3 GLB and rig. The Person 2 layers add 169 synchronized front photographs, SEI speed, a masked road mosaic and two estimated tracks. Pose, road and object estimates remain provisional.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| src/shared/ | Common utilities, validation infrastructure, ingestion and geometry input adapters |
+| src/person2/ | Segmentation, tracking, localization, ground atlas, reconstruction, export and output validation |
+| viewer/ | Person 2's Reality View |
+| data/person1_input/ | Local drop-off for definitive geometry from Person 1 |
+| data/pointclouds/ | Original V1 and V3 inputs at their existing paths |
+
+Use the [geometry contract](docs/DATA_CONTRACT.md#replacement-geometry) to configure Person 1's inputs, or retain the default V3 configuration for the existing demo.
 
 ## Open the existing export
 
@@ -79,4 +93,4 @@ The tested model's SHA-256 was `361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8d
 
 ## Project notes
 
-[Architecture](docs/ARCHITECTURE.md) · [Data contract](docs/DATA_CONTRACT.md) · [Progress](docs/PROGRESS.md) · [Session report](docs/OVERNIGHT_REPORT.md) · [Next steps](docs/NEXT_STEPS.md)
+[Architecture](docs/ARCHITECTURE.md) · [Data contract](docs/DATA_CONTRACT.md) · [Progress](docs/PROGRESS.md) · [Session report](docs/OVERNIGHT_REPORT.md) · [Next steps](docs/NEXT_STEPS.md) · [Person 2 roadmap](docs/PERSON2_ROADMAP.md) · [Refactor report](docs/REFACTOR_REPORT.md)

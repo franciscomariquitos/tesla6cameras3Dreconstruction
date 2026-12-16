@@ -1,7 +1,7 @@
 import struct
 from zipfile import ZipFile
 
-from src.ingest.tesla import anomalies, discover, parse_packet, synchronize
+from src.shared.ingest.tesla import anomalies, discover, parse_packet, synchronize
 
 
 def test_sei():

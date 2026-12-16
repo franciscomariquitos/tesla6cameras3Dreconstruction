@@ -2,9 +2,15 @@
 
 This directory contains the Person 2 semantic reconstruction and visualization work for IST PIV. Read README.md and docs/PROGRESS.md before resuming. The two older Portuguese notes preserve the original course context. The V3 snapshot is an existing visual experiment, separate from Person 1's definitive course geometry.
 
+## Ownership and layout
+
+- Place ingestion, geometry input adapters, provisional telemetry poses and generic validation in src/shared/. Keep shared imports independent of src/person2/.
+- Place semantic processing and its output checks in src/person2/. Person 2 also owns viewer/. See docs/RESPONSIBILITIES.md.
+- Person 1 owns calibration, pose estimation, sparse reconstruction, alignment and geometric validation. Use data/person1_input/ for the local handoff under docs/DATA_CONTRACT.md. Keep its products private. The default configuration uses the existing experimental V3 rig and mesh for development.
+
 ## Scope and privacy
 
-- Keep data/, references/ and existing course notes intact. Generate artifacts only under results/. Keep weights/, generated outputs, GPS, faces, plates and private scenes out of Git and external services. Use a loopback-only server for the generated web directory.
+- Preserve original data, references and existing course notes. Generate artifacts only under results/. Keep weights/, generated outputs, GPS, faces, plates and private scenes out of Git and external services. Use a loopback-only server for the generated web directory.
 - Work in .venv. Avoid system changes, other projects and credentials. Do not contact the remote GPU, SSH or VPN without a new instruction. Keep CPU jobs bounded. Do not push.
 - Preserve Person 1's algorithms. Use the interchangeable rig and cloud contracts in docs/DATA_CONTRACT.md. Inspect the V3 code before changing any coordinate or reconstruction assumptions. Reuse trusted local assets with attribution.
 - Keep observations, estimates, priors and synthetic fixtures distinct. Never report untrained points as optimized Gaussians or reprojection residuals as independent accuracy.
