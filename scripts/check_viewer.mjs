@@ -21,7 +21,7 @@ try{
      return node.complete&&node.naturalWidth>0&&node.style.visibility==="visible"&&
        node.src.endsWith("/"+window.reality.seq+".jpg");
    });
-   await page.screenshot({path:"results/"+name+".jpg",quality:90});
+   await page.screenshot({path:(process.env.CHECK_SHOTS||"results")+"/"+name+".jpg",quality:90});
  };
  await shot("chase");
  await page.click('#play');

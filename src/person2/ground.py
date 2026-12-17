@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from src.shared.geometry import Camera, ground_plane, load_rig
-from src.shared.io import save_image, save_json
+from src.person3.segmentation import load_frames
+from src.shared.geometry import Camera, ground_plane, load_rig, world_identity
+from src.shared.io import binary, save_image, save_json
 from src.shared.recordings import extract, source
 
 
@@ -152,8 +152,8 @@ def atlas(cfg: dict, front_only: bool = False) -> None:
     for camera, policy in opts["cameras"].items():
         if front_only and camera != "front":
             continue
-        base = out / "inference" / cfg["clip"] / camera
-        records = json.loads((base / "frames.json").read_text())["frames"]
+        base, doc = load_frames(cfg, camera)
+        records = doc["frames"]
         path, rows = source(cfg, camera)
         by_id = {r["frame_seq_no"]: r for r in rows}
         images = extract(path, [by_id[f["frame_seq_no"]] for f in records])
@@ -163,7 +163,7 @@ def atlas(cfg: dict, front_only: bool = False) -> None:
         for (row, bgr), f, T in zip(images, records, transforms, strict=True):
             if row["pts"] != f["pts"] or f["space"] != "raw" or f["camera"] != camera:
                 raise ValueError("Mask/image mismatch")
-            valid = cv2.imread(str(base / f["valid"]), cv2.IMREAD_GRAYSCALE)
+            valid = binary(base / f["valid"], cam.size)
             support.append([m.add(cam, T, bgr, valid, policy) for m in mosaics])
         inputs[camera] = dict(images=len(support), contributions=np.sum(support, axis=0).tolist())
     reports = []
@@ -173,5 +173,11 @@ def atlas(cfg: dict, front_only: bool = False) -> None:
         print(report, flush=True)
     save_json(
         target / "metrics.json",
-        dict(inputs=inputs, resolutions=reports, plane=plane.tolist(), parameters=opts),
+        dict(
+            world=world_identity(cfg),
+            inputs=inputs,
+            resolutions=reports,
+            plane=plane.tolist(),
+            parameters=opts,
+        ),
     )

@@ -1,3 +1,5 @@
+> Historical two-student planning note. See [current ownership](../README.md#ownership) and [current status](PROGRESS.md).
+
 # Person 2 roadmap
 
 This document records existing capabilities and future work. The repository refactor leaves algorithm development pending an explicit request.

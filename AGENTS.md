@@ -1,12 +1,14 @@
 # PIV Part III project context
 
-This directory contains the Person 2 semantic reconstruction and visualization work for IST PIV. Read README.md and docs/PROGRESS.md before resuming. The two older Portuguese notes preserve the original course context. The V3 snapshot is an existing visual experiment, separate from Person 1's definitive course geometry.
+Read README.md and docs/PROGRESS.md before resuming. Follow docs/DATA_CONTRACT.md and docs/COLLABORATION.md. The original course notes and scientific reports are historical evidence.
 
-## Ownership and layout
+## Ownership and review
 
-- Place ingestion, geometry input adapters, provisional telemetry poses and generic validation in src/shared/. Keep shared imports independent of src/person2/.
-- Keep segmentation.py, tracking.py and localization.py distinct. Place Person 2 processing and evaluation in src/person2/. Person 2 also owns viewer/. See docs/RESPONSIBILITIES.md.
-- Person 1 owns calibration, pose estimation, sparse reconstruction, alignment and geometric validation. Use person1_input/ for the local handoff under docs/DATA_CONTRACT.md. Keep its products private. The default configuration uses the existing experimental V3 rig and mesh for development.
+- Person 1 owns classical geometry, calibration, static triangulation, metric registration, uncertainty, src/person1/ and the person1_input/ interface. Preserve MATLAB and Python implementations.
+- Person 2 (Francisco) owns src/person2/, the ground atlas, dense and visual reconstruction, Gaussian Splatting, rendering, viewer/ and integration. Consume completed object poses without rerunning object estimation.
+- Person 3 owns src/person3/, detection, segmentation, masks, 2D and 3D tracking, cross-camera association, object localization, physical motion, trajectories, object evaluation, person3_input/ and assets/. Keep 3D tracking within localization until complexity warrants splitting it.
+- Edit within task scope. Coordinate shared CLI, contracts, profiles and src/shared/ changes with every affected student. Shared code imports no student modules. Use focused branches and reviewed PRs. No external publication, course updates or GPU access without explicit authorization.
+- Definitive profiles fail on missing inputs. Keep telemetry, V1, provisional V3, definitive geometry and synthetic fixtures distinct. Never silently change mask policy, world version or Phase 1 settings.
 
 ## Scope and privacy
 

@@ -1,47 +1,121 @@
-# PIV Part III · Person 2 · Oeiras Reality View
+# Tesla six-camera 3D reconstruction · IST PIV Part III
 
-This project consumes calibrated geometry to produce object masks and tracks, metric object estimates, a photographic ground atlas, reconstruction handoff files and an interactive viewer. Person 1 supplies the calibrated rig, timestamped poses and registered metric point cloud. Shared code handles Tesla ingestion, SEI synchronization, geometry adapters and provisional telemetry poses. [Responsibilities](docs/RESPONSIBILITIES.md)
+We use synchronized Tesla recordings and telemetry to reconstruct urban geometry, its visual appearance and semantic objects in Oeiras. The working Reality View covers 16.0012–30.0023 s of recording 1 over approximately 49.26 m. It combines the provisional V3 mesh and poses with 169 front photographs, speed, a photographic ground atlas and two estimated tracks. The definitive reconstruction is pending.
 
-The local demo plays **16.0012–30.0023 s** of the first Tesla recording over about 49.26 m. Its environment uses the supplied experimental V3 GLB and rig. The Person 2 layers add 169 synchronized front photographs, SEI speed, a masked road mosaic and two estimated tracks. Pose, road and object estimates remain provisional.
+## Ownership
 
-## Repository layout
-
-| Path | Contents |
+| Owner | Files and scientific responsibility |
 | --- | --- |
-| src/shared/ | recordings.py for Tesla ingestion and telemetry, geometry.py for input adapters, io.py for configuration and file I/O |
-| src/person2/ | segmentation.py, tracking.py, localization.py, ground.py, reconstruction.py, export.py and evaluation.py |
-| viewer/ | Person 2's Reality View |
-| person1_input/ | Definitive Person 1 camera and cloud bundle |
-| data/pointclouds/ | Original provisional V1 and experimental V3 artifacts |
-| configs/, scripts/, tests/, docs/ | Profiles, checks, regression tests and project documentation |
+| Person 1 | src/person1/, person1_input/, scripts/person1_bundle.py, configs/person1.json and tests/test_person1.py. Calibration, distortion, SIFT, matching, robust geometry, poses, scale, triangulation, registration, ICP, global metric cloud and geometric validation |
+| Person 2 · Francisco | src/person2/ground.py, reconstruction.py, gaussian_splatting.py, export.py and evaluation.py. Dense surfaces, meshing, textures, Gaussian preparation and optimization, visualization, evaluation and integration. Owns viewer/, package*.json, scripts/check_web.py, check_viewer.mjs, demo.sh and train_gaussians.py, configs/gs-*.json and team-v3.json, tests/test_{atlas,export,gaussian_phase1,handoff,real_scene}.py and the Phase 1 report |
+| Person 3 | src/person3/segmentation.py, tracking.py, localization.py, model_library.py and evaluation.py. YOLO, instance and exclusion masks, per-camera and cross-camera tracking, object triangulation, localization, motion, dimensions, orientation, trajectories, models and semantic evaluation. Owns assets/, person3_input/, requirements-semantic.txt, configs/person3.json and tests/test_{instances,localize,mask_delivery}.py |
+| Shared | src/__main__.py, src/shared/{io,recordings,geometry}.py, configs/{oeiras,clip2-poses,rtx3060}.json, tests/test_{geometry,ingest,team}.py, base dependencies, pyproject.toml, Git rules, CI, onboarding, history and contracts. Francisco coordinates integration. Review changes with affected owners |
 
-Person 1 owns calibration, extrinsics, feature matching, pose and scale estimation, classical triangulation and registration, and geometric validation. Person 2 owns detection, masks, tracking, object localization, complementary dense and visual reconstruction, the viewer and evaluation of those outputs.
+The two Portuguese notes and historical reports preserve earlier assumptions. Use this checkout's root for all commands, including old extraction instructions. See [data interfaces](docs/DATA_CONTRACT.md), [workflow, artifact inventory and course pointer](docs/COLLABORATION.md), [architecture](docs/ARCHITECTURE.md), [attribution](docs/ATTRIBUTION.md) and [progress](docs/PROGRESS.md).
 
-## Exchange data between students
+## Setup
 
-**Person 1 → Person 2.** Deliver `person1_input/cameras.npz` and `pointcloud.ply` with recording and coordinate notes in `README.md`. A MATLAB v7 or Python export can be packaged with the supplied adapter. A missing definitive file fails with the file name. The default profile continues to run the existing experimental V3 demo.
+Python 3.10, Node 22 and Chrome with WebGL2 are the tested environment. Skip installation for the existing prepared checkout. With a fresh clone create the environment and install the public dependencies. The synthetic export tests need the pinned FaceNinja encoder, notices and traffic templates. The reference commands below are for a fresh checkout only.
 
 ```bash
-.venv/bin/python -m scripts.person1_bundle --example
-.venv/bin/python -m scripts.person1_bundle --cameras camera_export.mat --cloud registered.ply --notes delivery.md
-.venv/bin/python -m src audit --profile configs/person1.json
-.venv/bin/python -m src build --profile configs/person1.json
-.venv/bin/python -m http.server 8803 --bind 127.0.0.1 --directory results/person1/web
+python3 -m venv .venv
+source .venv/bin/activate
+unset PYTHONPATH
+export MPLCONFIGDIR="$PWD/results/mpl" OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=4
+python -m pip install -r requirements.txt
+npm ci --ignore-scripts --no-audit --no-fund
+git clone --filter=blob:none --no-checkout https://github.com/faceninjahq/diy-tesla-fsd-reality-view.git references/diy-tesla-fsd-reality-view
+git -C references/diy-tesla-fsd-reality-view sparse-checkout set --no-cone /tools/export_web3d.py '/assets/traffic/*.opt.glb' /LICENSE /NOTICE /LICENSES.md
+git -C references/diy-tesla-fsd-reality-view checkout --detach f85a15bfb09632c1699358f60fde584cc8795bbe
+python -m pytest -q
 ```
 
-Set `clip` in the definitive profile if the delivery uses a different recording than the default. Review the inference and pose intervals for that clip before running those stages. [Person 1 bundle guide](person1_input/README.md)
-
-**Person 2 → Person 1.** Deliver the complete `results/oeiras/person1_masks/` directory, including its manifest and binary PNGs. The manifest identifies original distorted frames by recording, camera, exact SEI ID and PTS. In the exclusion mask, 255 keeps a candidate pixel and 0 excludes it. Missing frames have no mask entry. Static signs are outside the excluded class set. [Pixel domains and polarity](docs/DATA_CONTRACT.md#pixel-domains)
+Install CPU torch for the loss test and Phase 1 check. Only Person 3 inference or a full mask regeneration needs torchvision, requirements-semantic and the locally supplied weights/yolo26n-seg.pt (SHA-256 `361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f`). Keep inference offline.
 
 ```bash
-.venv/bin/python -m src export-masks
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1 torchvision==0.29.2
+python -m pip install -r requirements-semantic.txt
 ```
 
-The existing `infer` command still runs YOLO and BoT-SORT together. `segment` runs YOLO alone and writes to a separate `segmentation/` output. `track` runs the existing joint pipeline using per-camera BoT-SORT. `localize` consumes those saved tracks with the selected rig. Use `--segmentation-only` for `export-masks` when delivering masks from `segment`.
+## Independent workflows
 
-## Gaussian Splatting Phase 1
+Use the [restricted snapshot](docs/COLLABORATION.md#restricted-artifact-inventory) under the paths in configs/oeiras.json. Keep data/, results/, references/, weights/ and private handoffs local. Stages replace their selected output files. Use fresh results directories for new runs. The standard demo and team test scene are separate.
 
-The provisional V3 front-camera experiment uses original bundle-adjustment points, exact decoded timestamps, rectified images and paired geometric and static masks. The 24 training views share a fixed seed across the baseline and masked experiments. Six views are held out and six serve as a temporal guard. See the [experiment report](docs/GAUSSIAN_PHASE1.md) for reproduction, diagnostics and the CUDA commands for later training.
+### Person 1 · geometry
+
+Use original recordings or the synchronized cache, inventory and manifests. The existing person1_masks/ export under results/oeiras/ needs no detector. Its raw PNGs keep 255 and exclude 0. Start with the synthetic adapter tests. For a real delivery include notes and validation with cameras.npz and pointcloud.ply. Use [the MATLAB or Python adapter](person1_input/README.md). Only run the last three commands with the corresponding real inputs. Audit decodes the original recordings.
+
+```bash
+python -m scripts.person1_bundle --example
+python -m pytest -q tests/test_person1.py tests/test_geometry.py tests/test_ingest.py
+python -m scripts.person1_bundle --cameras camera_export.mat --cloud registered.ply --notes delivery.md
+python -m src audit --profile configs/person1.json
+python -m src build --profile configs/person1.json
+python -m http.server 8803 --bind 127.0.0.1 --directory results/person1/web
+```
+
+The definitive profile uses its own outputs and requires the complete bundle. The default profile selects V3 explicitly. Keep V1 separate. An integrated definitive run needs matching states and a registered plane for ground localization. In the definitive profile set objects to the delivered tracks path and display.atlas_m to null until a matching atlas exists, then run attach with that profile.
+
+### Person 2 · visual reconstruction
+
+Validate the existing 36-view dataset on CPU. To reproduce it separately from saved native masks, use the replay profile with V3 geometry, sparse BA observations and the cached front recording. The [Phase 1 report](docs/GAUSSIAN_PHASE1.md) preserves the original full preparation command, optimization settings and later GPU commands. The 1,765 BA seeds, 24 training, six evaluation and six guard views remain fixed. GPU training and densification are pending.
+
+```bash
+python -m scripts.train_gaussians --check
+python -m src prepare-gaussians --profile configs/gs-replay.json
+python -m scripts.train_gaussians --dataset results/gs-replay --check
+python -m pytest -q tests/test_gaussian_phase1.py tests/test_atlas.py tests/test_handoff.py
+```
+
+Use `python -m src prepare` for the separate calibrated dense-pair handoff with the original V3 code and all selected recordings. `python -m src atlas --front-only` and `python -m src atlas` rebuild the experimental photographic layers. For a replacement visual mesh in the same world set mesh and a new web_output in a profile, then build and attach. Verify registration before use.
+
+### Person 3 · objects
+
+Test without weights or geometry using synthetic fixtures. For the real provisional workflow use the existing tracked detections, V3 rig, calibration, plane and manifest. Localize writes results/team-v3/tracks.json. Deliver that file and the matching inference tree through [person3_input](person3_input/README.md). Maintain [licensed assets](assets/LICENSES.md) and their class mapping. Share person1_masks/ separately with Person 1.
+
+```bash
+python -m pytest -q tests/test_instances.py tests/test_localize.py tests/test_mask_delivery.py tests/test_team.py
+python -m src localize --profile configs/team-v3.json
+```
+
+For fresh inference isolate the work from the saved demo. Copy only the small manifest and inventory. Their relative paths still point at the shared cache. Use the same profile on every stage. These optional commands require weights and cached videos, with no geometry until localization.
+
+```bash
+mkdir -p results/objects
+cp -r results/oeiras/{inventory.json,manifest} results/objects/
+printf '%s\n' '{"output":"results/objects","web_output":"results/team-v3/web","display":{"atlas_m":null}}' > results/objects/profile.json
+python -m src segment --profile results/objects/profile.json
+python -m src export-masks --segmentation-only --profile results/objects/profile.json
+python -m src track --profile results/objects/profile.json
+python -m src localize --profile results/objects/profile.json
+python -m src attach --profile results/objects/profile.json
+```
+
+`track` and `infer` run joint YOLO and BoT-SORT. `segment` runs detection and instance segmentation alone. Unconfirmed movable classes still contribute to exclusion. Static signs remain available. Neither mask polarity nor a class establishes physical motion.
+
+### Shared viewer test scene
+
+Use the isolated test scene below. Skip build and copy the supplied results/oeiras/web directory to results/team-v3/web for a lightweight setup without video decoding. With a blank checkout run the corresponding student setup first. Build needs the V3 mesh and front cache. Attach needs the rig, plane, sync manifest, existing atlas, browser resources and completed tracks. To reuse existing provisional states directly set objects to results/oeiras/tracks.json in a local copy of the team profile.
+
+```bash
+python -m src build --profile configs/team-v3.json
+# After the Person 3 provisional localization above
+python -m src attach --profile configs/team-v3.json
+# Alternatively, after receiving person3_input/tracks.json
+python -m src attach --profile configs/person3.json
+python -m http.server 8803 --bind 127.0.0.1 --directory results/team-v3/web
+```
+
+Reload after attach. No object estimation runs inside the viewer. For the supplied two-track scene, use the regression commands below. The browser check expects the original car and motorcycle at specific times. Inspect arbitrary new classes manually. Validate uses the full configured camera set and original cache.
+
+```bash
+python -m src validate --profile configs/team-v3.json
+CHECK_WEB=results/team-v3/web CHECK_SHOTS=results/team-v3 python scripts/check_web.py
+python -m src validate
+python scripts/check_web.py
+```
+
+The viewer already supports photos, mesh, point samples, road texture and estimated models following tracks. The optional prediction index supports future diagnostics. Bounding boxes, masks, ID overlays, separate position and trajectory layers and trained Gaussian rendering remain future work. No independent ground truth has established object accuracy or scale.
 
 ## Open the existing export
 
@@ -60,64 +134,3 @@ Open [the viewer in Chrome](http://127.0.0.1:8802/) with WebGL2 enabled. Stop th
 - **RGB points** shows untrained samples of V3 triangles. Toggle the mesh off for a clearer view. **Ground atlas** uses only projected photos. Neither control alters the source mesh.
 
 Local previews include [Chase](results/chase.jpg), [Compare](results/compare.jpg), [estimated traffic](results/semantic.jpg), [the road atlas](results/oeiras/atlas/0.05/atlas.png) and [trajectory plots](results/oeiras/poses/2026-12-04_15-14-37/trajectory.png). They are intentionally excluded from Git.
-
-## Reproduce
-
-Use the project venv from this directory. The supplied data and reference clones are required locally. The source paths live in [configs/oeiras.json](configs/oeiras.json). Running a stage again replaces that stage's generated files. Use a separate output directory in a profile for experiments.
-
-```bash
-source .venv/bin/activate
-unset PYTHONPATH
-export MPLCONFIGDIR="$PWD/results/mpl" OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=4
-python -m src audit
-python -m src poses
-python -m src poses --profile configs/clip2-poses.json
-python -m src build
-```
-
-The base viewer works after `build`. To regenerate the additional layers, handoff and validation report, run the following in order. The inference stage processes a bounded selection of 104 images. A small `--limit` smoke run replaces the selected camera manifests, so run the configured selection before final export.
-
-```bash
-python -m src infer
-python -m src localize
-python -m src atlas --front-only
-python -m src atlas
-python -m src attach
-python -m src prepare
-python -m src validate
-python -m pytest -q
-python scripts/check_web.py
-./scripts/demo.sh
-```
-
-`attach` is required again after `build`. The Chrome test starts its own temporary server and writes screenshots under results/. It expects the default Oeiras demo and Google Chrome at /usr/bin/google-chrome. Override with `CHROME=/path/to/chrome` as needed.
-
-For standalone RGB PLY conversion, run `python -m src spz --ply data/pointclouds/v1/global_raw.ply`. The result stays in results/oeiras/clouds/. Never mix it into V3 without registration.
-
-## Dependencies for a fresh environment
-
-The existing .venv and node_modules are ready. For a fresh checkout with Python 3.10, Node 22, Chrome and the three reference clones, install only inside this project.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-unset PYTHONPATH
-python -m pip install -r requirements.txt
-npm ci --ignore-scripts --no-audit --no-fund
-```
-
-For offline segmentation, install a compatible PyTorch build and the optional packages. The tested CPU environment used torch 2.14.1+cpu and torchvision 0.29.2+cpu. The following downloads public dependencies and the official segmentation model only.
-
-```bash
-python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1 torchvision==0.29.2
-python -m pip install -r requirements-semantic.txt
-mkdir -p weights
-curl --fail --location --output weights/yolo26n-seg.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-seg.pt
-sha256sum weights/yolo26n-seg.pt
-```
-
-The tested model's SHA-256 was `361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f`. Keep inference offline. See [attribution](docs/ATTRIBUTION.md) for source and license notes.
-
-## Project notes
-
-[Architecture](docs/ARCHITECTURE.md) · [Data contract](docs/DATA_CONTRACT.md) · [Progress](docs/PROGRESS.md) · [Session report](docs/OVERNIGHT_REPORT.md) · [Next steps](docs/NEXT_STEPS.md) · [Person 2 roadmap](docs/PERSON2_ROADMAP.md) · [Refactor report](docs/REFACTOR_REPORT.md)

@@ -21,6 +21,8 @@ def config(path: str, profile: str | None = None) -> dict:
             else:
                 cfg[key] = value
     if cfg.get("geometry_source") == "person1":
+        if Path(cfg["output"]).resolve() == Path("results/oeiras").resolve():
+            raise ValueError("Choose a separate output directory for definitive geometry")
         cfg.update(
             rig=str(PERSON1_INPUT / "cameras.npz"),
             cloud=str(PERSON1_INPUT / "pointcloud.ply"),
@@ -30,6 +32,9 @@ def config(path: str, profile: str | None = None) -> dict:
         )
         if cfg.get("handoff"):
             cfg["handoff"].update(sparse=None, v3_dense=None)
+    for key in ("object_output", "web_output"):
+        if key in cfg and not Path(cfg[key]).resolve().is_relative_to(Path("results").resolve()):
+            raise ValueError("Keep generated files under results/")
     out = Path(cfg["output"]).resolve()
     if not out.is_relative_to(Path("results").resolve()):
         raise ValueError("Keep generated files under results/")

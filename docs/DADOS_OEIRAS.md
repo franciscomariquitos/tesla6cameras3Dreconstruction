@@ -1,6 +1,6 @@
 # Dados auxiliares — PIV Parte III (Oeiras)
 
-Extrair este ZIP na raiz ~/projects/PIV_PART3. Colocar os dois ZIP de vídeos originais em data/raw/ sem recodificar (SEI preservado).
+Extrair este ZIP na raiz do repositório tesla6cameras3Dreconstruction. Colocar os dois ZIP de vídeos originais em data/raw/ sem recodificar (SEI preservado).
 
 - data/calibration/tesla_calibration_6_cameras.zip: calibração intrínseca existente das seis câmaras; rear corresponde a back.
 - data/calibration/extrinsics_provisional_v1.json: extrínsecos provisórios relativamente à câmara frontal, não ao eixo traseiro nem a ground truth.

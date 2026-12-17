@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,8 +9,9 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from src.person2.tracking import motion
-from src.shared.geometry import Camera, ground_plane, load_rig
+from src.person3.segmentation import load_frames
+from src.person3.tracking import motion
+from src.shared.geometry import V3_DEMO_VERSION, Camera, ground_plane, load_rig, world_identity
 from src.shared.io import save_json
 
 
@@ -108,17 +108,19 @@ def localize(cfg: dict) -> None:
     observations = []
     groups = defaultdict(list)
     for camera in opts["cameras"]:
-        path = out / "inference" / cfg["clip"] / camera / "frames.json"
-        records = json.loads(path.read_text())["frames"]
+        _, doc = load_frames(cfg, camera)
+        records = doc["frames"]
         transforms = rig.at([r["t"] for r in records])
         for r, T in zip(records, transforms, strict=True):
             for d in r["detections"]:
-                if not d["contact_px"] or not d["track"]:
+                if not d.get("contact_px") or not d["track"]:
                     stats["no_contact_or_id"] += 1
                     continue
                 hit = estimate(rig.cameras[camera], T, d["contact_px"], plane, opts)
                 stats[hit.get("reject", "accepted")] += 1
                 entry = dict(
+                    camera=camera,
+                    status="estimated" if "xyz" in hit else "unavailable",
                     track=d["track"],
                     label=d["label"],
                     t=r["t"],
@@ -139,14 +141,25 @@ def localize(cfg: dict) -> None:
                 id=key,
                 label=name,
                 source="estimated",
+                anchor="visible_support",
+                yaw_rad=None,
+                asset_id=None,
+                dimensions_source="class_prior",
                 dimensions_m=opts["templates"][name],
                 samples=samples,
                 **fit,
             )
         )
     save_json(
-        out / "tracks.json",
-        dict(stats=stats, parameters=opts, observations=observations, tracks=tracks),
+        Path(cfg.get("object_output", out / "tracks.json")),
+        dict(
+            schema_version=1,
+            world=world_identity(cfg),
+            stats=stats,
+            parameters=opts,
+            observations=observations,
+            tracks=tracks,
+        ),
     )
     print(stats)
     for tr in tracks:
@@ -158,3 +171,58 @@ def localize(cfg: dict) -> None:
             tr["velocity_mps"],
             tr.get("scatter_m"),
         )
+
+
+def load_objects(path: Path, world: dict, sync: list) -> list:
+    """Check recording, geometry, sample support and units before display."""
+    import json
+    from hashlib import sha256
+
+    from src.person3.model_library import dimensions
+
+    raw = path.read_bytes()
+    doc = json.loads(raw)
+    legacy = "world" not in doc
+    if legacy:
+        if (
+            world["geometry"] != "v3"
+            or world["version"] != V3_DEMO_VERSION
+            or sha256(raw).hexdigest()
+            != "ceca603de24a81aead6e89f717ba631c6b451d059f105356e5f4401edd32713f"
+        ):
+            raise ValueError("Unversioned object states outside the original V3 demo")
+    elif doc["world"] != world or doc.get("schema_version") != 1:
+        raise ValueError("Object world mismatch")
+    frames = {r["frame_seq_no"]: r for r in sync}
+    seen = set()
+    for tr in doc["tracks"]:
+        key = tr["id"]
+        if key in seen or not key.startswith(world["clip"] + "/") or not tr["label"]:
+            raise ValueError("Duplicate or unrelated object")
+        seen.add(key)
+        if tr["motion"] not in ("moving", "stationary", "unknown"):
+            raise ValueError("Bad motion status")
+        if tr["dimensions_m"] is not None and not dimensions(tr["dimensions_m"]):
+            raise ValueError("Bad object dimensions")
+        if tr.get("yaw_rad") is not None and not np.isfinite(tr["yaw_rad"]):
+            raise ValueError("Bad orientation")
+        if not legacy and tr["anchor"] not in ("ground_center", "visible_support"):
+            raise ValueError("Bad position anchor")
+        previous = -np.inf
+        for sample in tr["samples"]:
+            frame = frames.get(sample["seq"])
+            camera = key.split("/")[1] if legacy else sample["camera"]
+            if (
+                not frame
+                or camera not in frame["cameras"]
+                or sample["t"] != frame["t"]
+                or sample["t"] <= previous
+            ):
+                raise ValueError("Object time or camera mismatch")
+            previous = sample["t"]
+            xyz = sample["xyz"]
+            if not legacy and sample["status"] != ("unavailable" if xyz is None else "estimated"):
+                raise ValueError("Inconsistent localization status")
+            if xyz is not None and (np.shape(xyz) != (3,) or not np.isfinite(xyz).all()):
+                raise ValueError("Bad position")
+    return doc["tracks"]

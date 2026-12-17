@@ -1,3 +1,5 @@
+> Historical two-student planning note. See [current ownership](../README.md#ownership) and [current status](PROGRESS.md).
+
 # Next development steps
 
 Pending work follows the [Person 2 roadmap](PERSON2_ROADMAP.md). Person 1 supplies and validates the definitive geometry under the [handoff contract](DATA_CONTRACT.md#replacement-geometry). Person 2 evaluates the downstream semantic and visualization results against that input.

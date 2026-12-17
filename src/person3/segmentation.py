@@ -9,9 +9,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.person2.tracking import _fingerprint, track_ids, tracked_predictions
+from src.person3.tracking import _fingerprint, track_ids, tracked_predictions
 from src.shared.io import save_image, save_json
-from src.shared.recordings import extract, source
+from src.shared.recordings import check_frame, extract, source
 
 MOVABLE = {0, 1, 2, 3, 5, 7}
 
@@ -200,13 +200,163 @@ def infer(
                 (row, image, model.predict(image, **prediction_options)[0], None)
                 for row, image in images
             )
+        meta = json.loads((out / "inventory.json").read_text())[cfg["clip"]]["cameras"][camera]
         frames = []
         for row, image, raw, tracked in predictions:
             record = serialize(
                 raw, tracked, image, row, camera, cfg["clip"], dest, opts["margin_px"]
             )
+            record.update(index=row["index"], pts_time_base=meta["time_base"])
             frames.append(record)
             print(
                 camera, record["frame_seq_no"], len(record["detections"]), "detections", flush=True
             )
-        save_json(dest / "frames.json", dict(parameters=opts, frames=frames))
+        save_json(
+            dest / "frames.json",
+            dict(
+                parameters={**opts, "tracker": opts["tracker"] if tracking else None}, frames=frames
+            ),
+        )
+
+
+def export_masks(
+    cfg: dict, cameras: list[str] | None = None, *, segmentation_only: bool = False
+) -> None:
+    """Deliver existing binary masks with their exact identity and native pixel grid."""
+    from hashlib import sha256
+    from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+    from src.shared.io import binary
+
+    out = Path(cfg["output"])
+    clip = cfg["clip"]
+    images = (
+        out / "segmentation"
+        if segmentation_only
+        else Path(cfg.get("detections", out / "inference"))
+    ) / clip
+    dest = out / "person1_masks"
+    sync = {
+        row["frame_seq_no"]: row
+        for row in json.loads((out / "manifest" / clip / "sync.json").read_text())
+    }
+    inventory = json.loads((out / "inventory.json").read_text())[clip]["cameras"]
+    records = []
+    for name in dict.fromkeys(cameras or cfg["inference"]["cameras"]):
+        _, frames = source(cfg, name)
+        meta = inventory[name]
+        base = images / name
+        manifest = json.loads((base / "frames.json").read_text())
+        seen = set()
+        for row in manifest["frames"]:
+            seq = row["frame_seq_no"]
+            joined = sync.get(seq)
+            index = joined["cameras"].get(name) if joined is not None else None
+            if (
+                seq in seen
+                or index is None
+                or row.get("index", index) != index
+                or row.get("pts_time_base", meta["time_base"]) != meta["time_base"]
+                or row["clip"] != clip
+                or row["camera"] != name
+                or row["space"] != "raw"
+                or row["size"] != meta["size"]
+                or row["t"] != joined["t"]
+                or row["pts"] != frames[index]["pts"]
+            ):
+                raise ValueError(f"Unmatched raw exclusion mask for {name} at SEI {seq}")
+            seen.add(seq)
+            mask = base / row["valid"]
+            if not mask.resolve().is_relative_to(base.resolve()) or mask.suffix != ".png":
+                raise ValueError("Unsafe mask path")
+            binary(mask, tuple(meta["size"]))
+            content = mask.read_bytes()
+            digest = sha256(content).hexdigest()
+            relative = Path("masks") / name / f"{seq}-{digest}.png"
+            target = dest / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.is_file() or target.read_bytes() != content:
+                with NamedTemporaryFile(dir=target.parent, delete=False) as file:
+                    file.write(content)
+                Path(file.name).replace(target)
+            records.append(
+                dict(
+                    clip=clip,
+                    camera=name,
+                    frame_seq_no=seq,
+                    index=index,
+                    pts=row["pts"],
+                    pts_time_base=meta["time_base"],
+                    front_time_s=row["t"],
+                    image_size=meta["size"],
+                    pixel_domain="raw_distorted",
+                    mask=relative.as_posix(),
+                    excluded_class_ids=sorted(MOVABLE),
+                    margin_px=manifest["parameters"]["margin_px"],
+                )
+            )
+    if not records:
+        raise ValueError("No matching exclusion masks to export")
+    with TemporaryDirectory(dir=dest) as folder:
+        temporary_manifest = Path(folder) / "manifest.json"
+        save_json(temporary_manifest, dict(schema_version=1, keep=255, exclude=0, frames=records))
+        temporary_manifest.replace(dest / "manifest.json")
+    print(f"Exported {len(records)} masks to {dest}")
+
+
+def load_frames(cfg: dict, camera: str, root: Path | None = None) -> tuple[Path, dict]:
+    """Read one portable detection/track stream against the shared recording manifest."""
+    out = Path(cfg["output"])
+    clip = cfg["clip"]
+    base = (
+        (root if root is not None else Path(cfg.get("detections", out / "inference")))
+        / clip
+        / camera
+    )
+    doc = json.loads((base / "frames.json").read_text())
+    meta = json.loads((out / "inventory.json").read_text())[clip]["cameras"][camera]
+    _, rows = source(cfg, camera)
+    sync = {
+        r["frame_seq_no"]: r
+        for r in json.loads((out / "manifest" / clip / "sync.json").read_text())
+    }
+    if not doc["frames"] or not doc["parameters"]["weights"]:
+        raise ValueError("Missing predictions or detector provenance")
+    previous = -1
+    for frame in doc["frames"]:
+        index = check_frame(frame, clip, camera, meta, rows, sync)
+        frame.update(index=index, pts_time_base=meta["time_base"])
+        if index <= previous:
+            raise ValueError("Duplicate or unordered frame")
+        previous = index
+        paths = [frame["valid"]]
+        for d in frame["detections"]:
+            x, y, u, v = d["xyxy"]
+            w, h = meta["size"]
+            if not (
+                0 <= x < u <= w
+                and 0 <= y < v <= h
+                and 0 <= d["confidence"] <= 1
+                and d["label"]
+                and type(d["class_id"]) is int
+            ):
+                raise ValueError("Invalid detection")
+            if d["track"] is not None:
+                prefix = f"{clip}/{camera}/"
+                if not (
+                    doc["parameters"].get("tracker")
+                    and d["track"].startswith(prefix)
+                    and d["track"][len(prefix) :].isdigit()
+                ):
+                    raise ValueError("Track namespace or provenance")
+            paths.append(d["mask"])
+        for name in paths:
+            path = base / name
+            if (
+                Path(name).is_absolute()
+                or not path.resolve().is_relative_to(base.resolve())
+                or path.suffix != ".png"
+                or not path.is_file()
+            ):
+                raise ValueError(f"Missing or unsafe mask {name}")
+    return base, doc

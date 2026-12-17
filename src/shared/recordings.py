@@ -411,3 +411,32 @@ def trajectory(cfg: dict) -> None:
         panel.legend()
     fig.savefig(out / "trajectory.png", dpi=120)
     plt.close(fig)
+
+
+def check_frame(frame: dict, clip: str, camera: str, meta: dict, rows: list, sync: dict) -> int:
+    """Join a native prediction to exactly one decoded frame, including legacy rows."""
+    seq = frame["frame_seq_no"]
+    joined = sync.get(seq)
+    index = joined["cameras"].get(camera) if joined else None
+    if type(seq) is not int or index is None or not 0 <= index < len(rows):
+        raise ValueError("Missing synchronized frame")
+    row = rows[index]
+    expected = dict(
+        clip=clip,
+        camera=camera,
+        pts=row["pts"],
+        t=joined["t"],
+        size=meta["size"],
+        space="raw",
+        local_t=row["t"],
+    )
+    if (
+        row["frame_seq_no"] != seq
+        or row["index"] != index
+        or type(frame["pts"]) is not int
+        or frame.get("index", index) != index
+        or frame.get("pts_time_base", meta["time_base"]) != meta["time_base"]
+        or any(frame.get(k) != v for k, v in expected.items())
+    ):
+        raise ValueError("Frame identity, timing or pixel domain mismatch")
+    return index

@@ -43,12 +43,14 @@ function at(track,t,limit){
   const j=p.findIndex(s=>s[0]>=t);
   const position=k=>new V(...p[k].slice(1));
   if(t===p[j][0])return position(j);
+  if(track.unavailable?.some(t=>p[j-1][0]<t&&t<p[j][0]))return null;
   const dt=p[j][0]-p[j-1][0];
   return dt>limit?null:position(j-1).lerp(position(j),(t-p[j-1][0])/dt);
 }
 
 async function batch(label,tracks,model,parent){
-  const template=traffic[label]?await model(traffic[label],0xffb443):symbol(label);
+  const name=tracks[0].asset_id?"asset-"+tracks[0].asset_id:traffic[label];
+  const template=name?await model(name,0xffb443):symbol(label);
   if(traffic[label]){
     template.traverse(m=>{
       if(m.isMesh && m.material.color)m.material.color.lerp(new T.Color(0xff9f2d),.3);
@@ -75,14 +77,14 @@ async function batch(label,tracks,model,parent){
       if(!p)continue;
       const yaw=tr.yaw_rad;
       // The visible rear support is a provisional anchor, not a measured centre.
-      if(traffic[label])p.addScaledVector(new V(Math.cos(yaw),Math.sin(yaw),0),tr.dimensions_m[0]/2);
+      if(tr.anchor!=="ground_center"&&traffic[label])p.addScaledVector(new V(Math.cos(yaw),Math.sin(yaw),0),tr.dimensions_m[0]/2);
       p.z+=.055;
       masks.push({p,yaw,size:tr.dimensions_m});
       const scale=new V(...tr.dimensions_m).divide(size);
       const mat=new T.Matrix4().compose(p,new T.Quaternion().setFromAxisAngle(new V(0,0,1),yaw),scale);
       for(const part of parts)part.mesh.setMatrixAt(n,mat.clone().multiply(part.local));
       n++;
-      seen.push(tr.source+" "+label+" · "+tr.motion);
+      seen.push(tr.source+" "+label+" · "+tr.motion+(tr.display_yaw?" · display yaw":""));
     }
     for(const {mesh} of parts){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;}
     return seen;
@@ -163,8 +165,16 @@ export async function overlays({tl,layer,model,fetchLocal,el,layers}){
   if(!tl.semantic)return ()=>{};
   const data=await (await fetchLocal(tl.semantic)).json();
   const group=new T.Group(), updates=[];
-  for(const label of new Set(data.tracks.map(t=>t.label))){
-    updates.push(await batch(label,data.tracks.filter(t=>t.label===label),model,group));
+  if(tl.world && Object.keys(tl.world).some(k=>data.world?.[k]!==tl.world[k]))
+    throw Error("Object world mismatch");
+  const groups=new Map();
+  for(const track of data.tracks){
+    const key=JSON.stringify([track.label,track.asset_id]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(track);
+  }
+  for(const tracks of groups.values()){
+    updates.push(await batch(tracks[0].label,tracks,model,group));
   }
   layer("objects",group);
   const mask=exclusions([layers.mesh,layers.points],data.tracks.length);

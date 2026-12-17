@@ -1,0 +1,37 @@
+name: CPU
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: faceninjahq/diy-tesla-fsd-reality-view
+          ref: f85a15bfb09632c1699358f60fde584cc8795bbe
+          path: references/diy-tesla-fsd-reality-view
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE
+            /NOTICE
+            /LICENSES.md
+            /tools/export_web3d.py
+            /assets/traffic/*.opt.glb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          npm ci --ignore-scripts --no-audit --no-fund
+          .venv/bin/python -m pytest -q

@@ -17,4 +17,4 @@ Use the [array schema and pixel conventions](../docs/DATA_CONTRACT.md#definitive
 
 The example writes three files under results/person1-example/ using synthetic coordinates and frame identifiers. It illustrates the file layout and array shapes. The definitive adapter accepts .mat and .npz. For MAT files, export the arrays in the documented order, with camera or frame first. For example, use `permute(T,[3 1 2])` if a transform sequence is stored as 4 × 4 × N. Use MATLAB v7 with `save(..., '-v7')`. If your poses are world-to-camera, convert their direction before handoff. State any origin change explicitly. No pose estimation or registration occurs during import.
 
-For a new definitive bundle, use a fresh output directory to avoid reusing geometry-derived Person 2 results from a previous delivery.
+For a new definitive bundle, use a fresh output directory to avoid reusing geometry-derived results from Persons 2 and 3 from a previous delivery.

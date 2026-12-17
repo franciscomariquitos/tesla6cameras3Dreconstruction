@@ -1,23 +1,20 @@
-"""Validate Person 2 scene and segmentation outputs against shared source records."""
+"""Validate Person 2 scene outputs against shared source records."""
 
 import gzip
 import json
 import struct
-from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from src.person2.segmentation import valid_mask
-from src.shared.geometry import load_rig
-from src.shared.io import binary
+from src.shared.geometry import load_rig, world_identity
 from src.shared.recordings import source
 
 
 def check_scene(cfg: dict) -> dict:
     out = Path(cfg["output"])
-    scene = out / "web/scene"
+    scene = Path(cfg.get("web_output", out / "web")) / "scene"
     tl = json.loads((scene / "timeline.json").read_text())
     path, rows = source(cfg, "front")
     if tl["clip"] != cfg["clip"] or not path.is_file():
@@ -26,6 +23,16 @@ def check_scene(cfg: dict) -> dict:
     if not np.all(np.diff(times) > 0):
         raise ValueError("Timeline order")
     rig = load_rig(cfg)
+    if "world" in tl:
+        if tl["world"] != world_identity(cfg):
+            raise ValueError("Wrong scene world")
+        if (
+            tl.get("semantic")
+            and json.loads((scene / tl["semantic"]).read_text())["world"] != tl["world"]
+        ):
+            raise ValueError("Wrong object world")
+    elif cfg.get("geometry_source") == "person1":
+        raise ValueError("Rebuild unversioned scene")
     poses = rig.at(times)
     for T, f in zip(poses, tl["frames"], strict=True):
         src = rows[f["index"]]
@@ -56,44 +63,3 @@ def check_scene(cfg: dict) -> dict:
         rgb_samples=n,
         pose_path_m=float(np.linalg.norm(np.diff(poses[:, :3, 3], axis=0), axis=1).sum()),
     )
-
-
-def check_masks(cfg: dict) -> dict:
-    out = Path(cfg["output"])
-    sync = {
-        r["frame_seq_no"]: r
-        for r in json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text())
-    }
-    report = {}
-    for name in cfg["inference"]["cameras"]:
-        _, rows = source(cfg, name)
-        base = out / "inference" / cfg["clip"] / name
-        doc = json.loads((base / "frames.json").read_text())
-        labels = Counter()
-        tracks = Counter()
-        for f in doc["frames"]:
-            r = sync[f["frame_seq_no"]]
-            source_row = rows[r["cameras"][name]]
-            if f["t"] != r["t"] or f["pts"] != source_row["pts"] or f["space"] != "raw":
-                raise ValueError("Mask timing or domain mismatch")
-            size = tuple(f["size"])
-            valid = binary(base / f["valid"], size)
-            masks = []
-            for d in f["detections"]:
-                labels[d["label"]] += 1
-                if d["track"]:
-                    if not d["track"].startswith(f"{cfg['clip']}/{name}/"):
-                        raise ValueError("Track namespace")
-                    tracks[d["track"]] += 1
-                masks.append((d["class_id"], binary(base / d["mask"], size)))
-            expected = valid_mask(valid.shape, masks, doc["parameters"]["margin_px"])
-            if not np.array_equal(valid, expected):
-                raise ValueError("Incorrect exclusion polarity or union")
-        report[name] = dict(
-            images=len(doc["frames"]),
-            labels=dict(labels),
-            detections=sum(labels.values()),
-            assigned=sum(tracks.values()),
-            track_ids=len(tracks),
-        )
-    return report

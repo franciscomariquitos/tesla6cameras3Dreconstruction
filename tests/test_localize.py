@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from src.person2.localization import Bearing, estimate, intersect, triangulate
-from src.person2.tracking import interpolate, motion
+from src.person3.localization import Bearing, estimate, intersect, triangulate
+from src.person3.tracking import interpolate, motion
 from src.shared.geometry import OPTICAL_TO_FLU, Camera, transform
 
 

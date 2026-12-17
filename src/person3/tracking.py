@@ -43,8 +43,10 @@ def interpolate(samples: list[dict], t: float, max_gap: float) -> np.ndarray | N
     times = np.array([s["t"] for s in samples])
     j = int(np.searchsorted(times, t))
     if j < len(times) and t == times[j]:
-        return np.asarray(samples[j]["xyz"])
+        return None if samples[j]["xyz"] is None else np.asarray(samples[j]["xyz"])
     if j == 0 or j == len(times) or times[j] - times[j - 1] > max_gap:
+        return None
+    if samples[j - 1]["xyz"] is None or samples[j]["xyz"] is None:
         return None
     a = (t - times[j - 1]) / (times[j] - times[j - 1])
     return (1 - a) * np.asarray(samples[j - 1]["xyz"]) + a * np.asarray(samples[j]["xyz"])

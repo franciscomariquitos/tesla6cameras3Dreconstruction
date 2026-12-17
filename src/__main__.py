@@ -4,12 +4,14 @@ import argparse
 from functools import partial
 from pathlib import Path
 
-from src.person2.evaluation import check_masks, check_scene
-from src.person2.export import attach, build, export_masks, ply_rgb, spz
+from src.person2.evaluation import check_scene
+from src.person2.export import attach, build, ply_rgb, spz
+from src.person2.gaussian_splatting import prepare_gaussians
 from src.person2.ground import atlas
-from src.person2.localization import localize
-from src.person2.reconstruction import prepare, prepare_gaussians
-from src.person2.segmentation import infer
+from src.person2.reconstruction import prepare
+from src.person3.evaluation import check_masks
+from src.person3.localization import localize
+from src.person3.segmentation import export_masks, infer
 from src.shared.io import config, validate
 from src.shared.recordings import audit, trajectory
 

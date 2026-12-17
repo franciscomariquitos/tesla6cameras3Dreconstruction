@@ -252,6 +252,8 @@ def verify_person1_frames(cfg: dict, data: dict, rig: Rig) -> None:
 
 def load_rig(cfg: dict) -> Rig:
     """Read V3 or the replacement NPZ contract. No imports from the snapshot."""
+    if cfg.get("geometry_source", "v3") not in ("v3", "person1"):
+        raise ValueError("Unknown geometry source")
     if cfg.get("geometry_source") == "person1":
         root = PERSON1_INPUT
         missing = [
@@ -338,3 +340,40 @@ def person1_cloud(vertices) -> tuple[np.ndarray, np.ndarray]:
     if any(k not in columns or vertices[k].dtype != np.uint8 for k in colors):
         raise ValueError("Person 1 PLY color requires red, green, blue byte columns")
     return xyz, np.column_stack([vertices[k] for k in colors])
+
+
+V3_DEMO_VERSION = "34962c772b96a0f41d823ed85766936324adc30eb30ffac13eaee311fb379be9"
+
+
+def world_identity(cfg: dict) -> dict:
+    """Bind metric products to a recording and the exact delivered geometry bytes."""
+    from hashlib import sha256
+
+    source = cfg.get("geometry_source", "v3")
+    if source not in ("v3", "person1"):
+        raise ValueError("Unknown geometry source")
+    paths = (
+        [PERSON1_INPUT / "cameras.npz", PERSON1_INPUT / "pointcloud.ply"]
+        if source == "person1"
+        else [Path(cfg["rig"]), Path(cfg["calibration"])]
+    )
+    digest = sha256()
+    for path in paths:
+        if path.is_dir():  # unpacked calibration
+            files = sorted(path.glob("*.npz"))
+        else:
+            files = [path]
+        for file in files:
+            part = sha256()
+            with file.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024**2), b""):
+                    part.update(chunk)
+            digest.update(part.digest())
+    return dict(
+        clip=cfg["clip"],
+        geometry=source,
+        version=digest.hexdigest(),
+        units="m",
+        axes="world_z_up",
+        clock="front_seconds",
+    )

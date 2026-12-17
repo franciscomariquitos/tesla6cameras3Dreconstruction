@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from scripts.train_gaussians import photometric_l1, raster_intrinsics
-from src.person2.reconstruction import gaussian_splits, rectified_masks
+from src.person2.gaussian_splatting import gaussian_splits, rectified_masks
 
 
 def test_rectified_exclusions_use_whole_rgb_interpolation_footprint():

@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from src.person2.export import export_masks
+from src.person3.segmentation import export_masks
 from src.shared.io import save_image, save_json
 
 

@@ -1,0 +1,29 @@
+# Replace all placeholder handles before renaming this file to CODEOWNERS.
+* @PERSON1 @PERSON2 @PERSON3
+/src/person1/ @PERSON1
+/person1_input/ @PERSON1
+/scripts/person1_bundle.py @PERSON1
+/configs/person1.json @PERSON1
+/tests/test_person1.py @PERSON1
+/src/person2/ @PERSON2
+/viewer/ @PERSON2
+/scripts/check* @PERSON2
+/scripts/demo.sh @PERSON2
+/scripts/train_gaussians.py @PERSON2
+/configs/gs*.json @PERSON2
+/configs/team-v3.json @PERSON2
+/package*.json @PERSON2
+/tests/test_atlas.py @PERSON2
+/tests/test_export.py @PERSON2
+/tests/test_gaussian_phase1.py @PERSON2
+/tests/test_handoff.py @PERSON2
+/tests/test_real_scene.py @PERSON2
+/src/person3/ @PERSON3
+/person3_input/ @PERSON3
+/assets/ @PERSON3
+/configs/person3.json @PERSON3
+/requirements-semantic.txt @PERSON3
+/tests/test_instances.py @PERSON3
+/tests/test_mask_delivery.py @PERSON3
+/tests/test_localize.py @PERSON3
+/docs/GAUSSIAN_PHASE1.md @PERSON2
