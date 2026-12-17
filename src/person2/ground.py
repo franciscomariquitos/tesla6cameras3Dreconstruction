@@ -9,9 +9,9 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from src.shared.common import save_image, save_json
-from src.shared.geometry.rig import Camera, ground_plane, load_rig
-from src.shared.ingest.tesla import extract, source
+from src.shared.geometry import Camera, ground_plane, load_rig
+from src.shared.io import save_image, save_json
+from src.shared.recordings import extract, source
 
 
 class Mosaic:
@@ -143,7 +143,7 @@ def atlas(cfg: dict, front_only: bool = False) -> None:
     out = Path(cfg["output"])
     opts = cfg["atlas"]
     rig = load_rig(cfg)
-    plane = ground_plane(cfg)
+    plane = ground_plane(cfg, rig)
     mosaics = [
         Mosaic(rig.poses[:, :2, 3], plane, s, opts["half_width_m"]) for s in opts["texels_m"]
     ]

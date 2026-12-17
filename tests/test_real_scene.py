@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from src.person2.validation import check_scene
-from src.shared.common import config
+from src.person2.evaluation import check_scene
+from src.shared.io import config
 
 
 def test_oeiras_alignment():

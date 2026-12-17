@@ -51,3 +51,11 @@ Ran the loopback launcher and the Chrome check against port 8802. Added a 12-ent
 ## 12 · Responsibility refactor
 
 Moved shared infrastructure and Person 2 code into explicit packages. Added the private Person 1 geometry handoff directory and updated the ownership, roadmap and data contract. The 21 existing tests and local Chrome check passed. The pre-refactor local tag is `piv-part3-pre-responsibility-refactor`. See [the refactor report](REFACTOR_REPORT.md) for path mapping and regression checks.
+
+## 13 · Person 1 bundle and mask delivery
+
+Flattened the approved layout into seven Person 2 modules, three shared modules and the existing CLI. Moved the definitive handoff to root person1_input/. The Person 1 profile validates calibration and exact frame associations and disables the V3 environment and diagnostic inputs. Added a MAT/NPZ adapter and generated a three-file synthetic example under results/person1-example/.
+
+Exported 104 byte-identical exclusion masks under results/oeiras/person1_masks/. The manifest records the native distorted domain, SEI, integer PTS, time base and mask polarity. The existing movable-class rule remains in effect. Detection-only and joint tracking smoke runs each processed two front images in an isolated output directory.
+
+Twenty-seven tests passed. Rebuilt and attached V3 in an isolated output directory. The timeline, semantic overlay, SPZ, road texture and GLB matched the existing export byte-for-byte. Chrome validation passed and the Compare screenshot was inspected. Original dataset checksums and reference repository status matched the pre-refactor snapshot. The variable line count reflects the new contract, validation and mask delivery.

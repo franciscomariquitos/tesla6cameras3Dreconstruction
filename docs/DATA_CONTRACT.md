@@ -20,30 +20,46 @@ Input names are CLIP-CAMERA.mp4 or ZIP members of that form. Camera order in V3 
 - manifest/CLIP/sync.json contains front-clock t, frame_seq_no and a cameras mapping to zero-based local decoded indices. Equal local indices and local t are never used as camera joins. Joining IDs establishes recorded sequence correspondence. Exposure skew and rolling shutter are unmeasured.
 - poses/CLIP/vehicle_poses.npz contains times, frame_seq_no, speed_mps, yaw_rad, east_m, north_m, distance_m, displacement_m, interpolated, gps_east_m, gps_north_m and T_world_ego. The CSV expands the matrix as T00 through T33. Invalid GPS can be NaN in numeric output.
 
-## Replacement geometry
+## Definitive Person 1 bundle
 
-| Source | Use |
+The definitive profile uses only `person1_input/README.md`, `pointcloud.ply` and `cameras.npz`. The point cloud is registered to the camera pose world, with XYZ in metres and optional byte RGB. The adapter validates the data format. Person 1 verifies physical scale, calibration and geometric accuracy.
+
+`cameras.npz` uses numeric arrays and Unicode strings with pickle disabled. N is the number of pose knots and M is the number of cameras. Preserve MATLAB or Python's explicit array dimensions when packaging.
+
+| Key | Shape and meaning |
 | --- | --- |
-| Synthetic fixtures | Analytical tests and the synthetic export test build their own rig and registered cloud. |
-| Experimental V3 | The default Oeiras configuration reads the existing V3 rig and GLB in place. |
-| Definitive Person 1 handoff | Supply calibrated camera models, extrinsics, timestamped poses and a registered metric point cloud for the same recording and world frame. Deposit the bundle locally under data/person1_input/. |
+| `schema_version`, `clip` | Scalar integer 1 and exact recording identifier |
+| `cameras` | (M,) unique Tesla camera names, including front |
+| `image_size`, `K` | (M,2) integer width and height, and (M,3,3) native intrinsics for the original lens and resolution |
+| `model`, `dist`, `dist_count` | (M,) model names, (M,D) padded finite coefficient rows, and (M,) integer active lengths. Use opencv_pinhole with 0, 4, 5, 8, 12 or 14 coefficients, or opencv_fisheye with 4. |
+| `T_ego_cam`, `T_world_ego` | (M,4,4) optical-to-ego transforms and (N,4,4) ego-to-world poses |
+| `times`, `frame_seq_no` | (N,) increasing front-clock seconds and exact increasing integer SEI IDs. At least two knots. |
+| `frame_pts`, `frame_present` | (N,M) raw integer video PTS and boolean or 0/1 presence flag. Front must be present. PTS is ignored where the flag is zero. |
+| `pts_time_base` | (M,2) positive integer numerator and denominator for seconds per PTS tick |
+| `ground_plane_world` | Optional (3,) coefficients a, b, c for z = ax + by + c, in the same metric world |
+| `delivery_notes` | Optional provenance, supplied by the adapter from the notes file |
 
-V1 stays in its own coordinate frame and can be exported independently with `spz`. The output of `poses` uses its own provisional telemetry origin. Register any source explicitly before combining it with a different world frame.
+OpenCV pinhole coefficient order is k1, k2, p1, p2, k3, k4, k5, k6, s1, s2, s3, s4, tauX, tauY, using the prefix for the supported length. OpenCV fisheye order is k1 through k4. Distortion length zero is pinhole without lens distortion. Extra columns in a padded row are ignored.
 
-To use Person 1's definitive solution, create a JSON profile overriding the relevant top-level keys in configs/oeiras.json. A nested object is merged one level deep. Override rig, calibration, cloud and provenance together, plus clip and time ranges if needed. Set mesh to null for cloud-only viewing. Supply a registered plane or select the documented fallback explicitly. Use a distinct output directory under results/ and rerun audit there.
+The loader matches each supplied association to decoded PTS at the same SEI ID and checks dimensions and time base. It interpolates supplied poses within the knot interval. A shared pose time describes a rig pose on the front clock. Individual camera PTS values identify exposures and preserve their local clocks. They do not model rolling shutter or compensate for unknown exposure skew.
 
-| Input | Required representation |
+Use the supplied ground plane for metric localization and the atlas. Explicitly set `assume_flat_ground` to true only to choose the provisional z = 0 plane for those operations. Cloud-only viewing uses a z = 0 display reference when the bundle has no plane. Select a distinct results directory for each geometry delivery.
+
+### Development geometry
+
+The default profile reads the existing V3 rig, GLB and plane at their original paths. V3 is a supplied visual experiment. The optional diagnostic reuses V3 code. V1 keeps its own coordinate frame and can be exported independently with `spz`. SEI-only poses use a separate telemetry origin. Synthetic tests exercise both the legacy development input format and the definitive bundle. Switching to the Person 1 profile disables V3 mesh, plane and diagnostic inputs.
+
+## Pixel domains
+
+| Product or operation | Domain |
 | --- | --- |
-| rig | NPZ times (N,), strictly increasing in front clip seconds, T_world_ego (N,4,4), T_ego_cam (M,4,4), cameras (M,) Unicode. Optional frame_seq_no (N,) enables exact validation. At least two poses. |
-| calibration | ZIP or directory of CAMERA.npz files with K (3,3), image_size (2,), dist and model. A model containing fisheye uses OpenCV fisheye, otherwise pinhole. The camera API can also read a single pinhole MAT. |
-| extrinsics | Optional fallback when T_ego_cam is absent. Requires camera_to_front_R and camera_center_in_front_m per camera in the supplied front-relative convention. |
-| mesh | Registered, self-contained Y-up GLB. Set null for cloud-only export. The automatic texture sampler expects the V3 packed layout. Provide a cloud for other GLB layouts. |
-| cloud | Registered world Z-up RGB PLY, vertex properties x, y, z, red, green, blue with byte colours. Required for the Person 1 handoff and for cloud-only export. The default V3 preview can sample its supplied GLB. |
-| planes | JSON list of near-horizontal planes with normal and center. plane_index selects an entry. Use null for an explicitly assumed z = 0 plane. |
-| handoff | Set sparse and v3_dense to null to disable V3-specific diagnostics on unrelated geometry. Match the camera list and intervals to the new recording. |
-| provenance | User-facing label for the geometry source and its validation status. |
+| Decoded original frames, YOLO boxes and contacts, instance masks, exclusion masks | Original distorted resolution, with x right and y down. Pixels use the OpenCV zero-based image convention. Arrays index row then column. |
+| `K` in cameras.npz | Intrinsics at the native distorted frame size. Raw projection applies lens distortion and raw ray unprojection removes it. |
+| Rectified reconstruction frames and masks | Image and mask use the same calibration map. The target rectified K comes from scaling the supplied K to the output dimensions. Resample masks with nearest neighbour and mark out-of-bounds pixels invalid. |
+| Rectified projection, handoff and viewer Compare | Pinhole projection with the rectified K and zero applied distortion. |
+| Viewer original photo and annotated preview | Display-sized copies. Their dimensions do not define the native mask grid. |
 
-The mesh, plane, poses, landmarks and cloud must already share the same world, units and scale. The pipeline does not register them. Rebuild derived layers after changing the rig or any calibration. A missing camera or mismatched knot is an error. For another clip, change clip, intervals, rig and environmental assets together. configs/clip2-poses.json is a telemetry-only profile.
+Never overlay a native mask directly onto a rectified image. Use the same rectification map as the image, or apply the native mask in the original distorted domain.
 
 ## Semantic products
 
@@ -52,6 +68,12 @@ inference/CLIP/CAMERA/frames.json contains parameters and frame records. Each re
 - instances/ uses 255 for foreground. valid/ uses **255 for usable static candidates and 0 for exclusion**. Both are native raw pixels. COCO classes 0, 1, 2, 3, 5 and 7 are conservatively excluded plus an 8 px margin. Classes 9 and 11 remain possible landmarks. The valid mask cannot guarantee a truly static scene.
 - tracks.json stores acceptance or rejection, worst separate shifts in metres, per-track sample times and XYZ, planar velocity and motion status. Plane coefficients define z = ax + by + c. The motion label is a heuristic. The supplied two estimates have no independent object ground truth.
 - atlas/STEP/ contains a colour PNG with observed alpha, coverage.png, heuristic confidence.png and 16-bit observations.png. metrics.json gives corners in world XY in top-left, top-right, bottom-right, bottom-left order. Width follows the overall driving chord. The row axis points right. The texel centre at column i and row j is offset by (i + 0.5, j + 0.5) texels from the upper left.
+
+### Exclusion mask delivery
+
+`export-masks` copies the existing native binary PNGs to `person1_masks/` and publishes `manifest.json`. Each entry includes recording, camera, SEI ID, integer PTS, PTS time base, front-clock seconds, native width and height, pixel domain, mask path, excluded class IDs and dilation margin. Paths are relative to the delivery directory. Missing entries mean no processed mask. Each exclusion mask uses 255 for candidate static pixels and 0 for exclusion.
+
+An instance mask uses 255 for that instance’s foreground. The exclusion mask combines potentially movable classes and their margin, regardless of tracking confirmation or observed motion. Static traffic signs remain outside the excluded class set. Motion classification is stored separately on estimated 3D tracks. It does not change any exclusion mask. Semantic road masking and motion-aware exclusion are future work.
 
 ## Browser and backend products
 

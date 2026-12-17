@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from src.person2.reconstruction.handoff import Depth, View, initialize, reprojection, unproject
-from src.shared.common import config
-from src.shared.geometry.rig import Camera, Rig
+from src.person2.reconstruction import Depth, View, initialize, reprojection, unproject
+from src.shared.geometry import Camera, Rig
+from src.shared.io import config
 
 
 def test_unproject_and_bundle(tmp_path):

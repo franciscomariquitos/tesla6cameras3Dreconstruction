@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from src.shared.geometry.rig import OPTICAL_TO_FLU, WORLD_TO_THREE, Camera, Rig, transform
-from src.shared.geometry.trajectory import gps_enu, integrate
+from src.shared.geometry import OPTICAL_TO_FLU, WORLD_TO_THREE, Camera, Rig, transform
+from src.shared.recordings import gps_enu, integrate
 
 
 def test_straight_stationary_and_invalid():
@@ -63,8 +63,8 @@ def test_basis_and_pose():
 def test_real_v3_adapter():
     from pathlib import Path
 
-    from src.shared.common import config
-    from src.shared.geometry.rig import calibration, load_rig, provisional
+    from src.shared.geometry import calibration, load_rig, provisional
+    from src.shared.io import config
 
     cfg = config("configs/oeiras.json")
     if not Path(cfg["rig"]).exists():

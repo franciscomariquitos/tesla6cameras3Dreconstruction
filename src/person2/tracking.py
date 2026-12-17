@@ -2,16 +2,41 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+import hashlib
+from collections.abc import Callable, Iterable, Iterator
 
 import numpy as np
 from scipy.stats import theilslopes
 
 
-class Association(Protocol):
-    """Future cross-camera matcher. Return groups of track keys for one SEI ID."""
+def track_key(clip: str, camera: str, number: int) -> str:
+    return f"{clip}/{camera}/{number}"
 
-    def __call__(self, seq: int, observations: dict[str, list[dict]]) -> list[list[str]]: ...
+
+def _fingerprint(mask: np.ndarray) -> bytes:
+    return hashlib.blake2b(mask, digest_size=16).digest()
+
+
+def track_ids(tracked, camera: str, clip: str, masks_for: Callable) -> dict[bytes, str | None]:
+    """Associate tracker IDs with their original masks while preserving ambiguity."""
+    ids = {}
+    if tracked.boxes.id is not None:
+        for mask, number in zip(masks_for(tracked), tracked.boxes.id.tolist(), strict=True):
+            signature = _fingerprint(mask)
+            ids[signature] = track_key(clip, camera, int(number)) if signature not in ids else None
+    return ids
+
+
+def tracked_predictions(model, images: Iterable, tracker: str, options: dict) -> Iterator:
+    # Save pre-tracker results, since BoT-SORT can suppress new instances.
+    original = []
+    model.add_callback(
+        "on_predict_postprocess_end", lambda predictor: original.append(predictor.results[0])
+    )
+    for row, image in images:
+        original.clear()
+        result = model.track(image, persist=True, tracker=tracker, **options)[0]
+        yield row, image, original[0], result
 
 
 def interpolate(samples: list[dict], t: float, max_gap: float) -> np.ndarray | None:

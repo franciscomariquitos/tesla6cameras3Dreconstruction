@@ -12,13 +12,17 @@ import cv2
 import numpy as np
 from plyfile import PlyData
 
-from src.shared.common import save_image, save_json
-from src.shared.geometry.rig import WORLD_TO_THREE, ground_plane, load_rig
-from src.shared.ingest.tesla import extract, source
+from src.person2.segmentation import MOVABLE
+from src.person2.tracking import interpolate
+from src.shared.geometry import WORLD_TO_THREE, ground_plane, load_rig, person1_cloud
+from src.shared.io import save_image, save_json
+from src.shared.recordings import extract, source
 
 
-def ply_rgb(path: Path) -> tuple[np.ndarray, np.ndarray]:
+def ply_rgb(path: Path, *, allow_uncolored: bool = False) -> tuple[np.ndarray, np.ndarray]:
     v = PlyData.read(path)["vertex"]
+    if allow_uncolored:
+        return person1_cloud(v)
     return np.column_stack([v[k] for k in "xyz"]), np.column_stack(
         [v[k] for k in ("red", "green", "blue")]
     )
@@ -124,7 +128,8 @@ def build(cfg: dict) -> None:
     scene.mkdir(parents=True, exist_ok=True)
     rig = load_rig(cfg)
     sync = json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text())
-    rig.verify(sync)
+    if cfg.get("geometry_source") != "person1":
+        rig.verify(sync)
     video, rows = source(cfg, "front")
     rows = [rows[s["cameras"]["front"]] for s in sync if rig.times[0] <= s["t"] <= rig.times[-1]]
     if len(rows) < 2:
@@ -134,7 +139,7 @@ def build(cfg: dict) -> None:
         selected.append(rows[-1])
     times = np.array([r["t"] for r in selected])
     poses = rig.at(times)
-    road = ground_plane(cfg)
+    road = ground_plane(cfg, rig, display_only=True)
     frames = []
     width = cfg["photo_width"]
     cam = rig.cameras["front"]
@@ -173,7 +178,9 @@ def build(cfg: dict) -> None:
     if mesh:
         shutil.copyfile(mesh, scene / "environment.glb")
     if cfg.get("cloud"):
-        xyz, rgb = ply_rgb(Path(cfg["cloud"]))
+        xyz, rgb = ply_rgb(
+            Path(cfg["cloud"]), allow_uncolored=cfg.get("geometry_source") == "person1"
+        )
         point_source = "Registered RGB cloud"
     else:
         xyz, rgb = mesh_points(Path(mesh), cfg["triangle_stride"])
@@ -202,3 +209,145 @@ def build(cfg: dict) -> None:
     save_json(scene / "timeline.json", timeline)
     install_viewer(cfg, web)
     print(f"{scene}: {len(frames)} photos, {times[0]}–{times[-1]} s, {len(xyz)} RGB samples")
+
+
+def display_tracks(tracks: list[dict], times: list[float], max_gap: float) -> list[dict]:
+    """Resample only short supported intervals. Keep original IDs and motion ambiguity."""
+    result = []
+    for track in tracks:
+        samples = track["samples"]
+        static = track["motion"] == "stationary"
+        velocity = track.get("velocity_mps")
+        yaw = np.median([s["ego_yaw_rad"] for s in samples])
+        if track["motion"] == "moving" and velocity:
+            yaw = np.arctan2(velocity[1], velocity[0])
+        median = np.median([s["xyz"] for s in samples], axis=0)
+        positions = []
+        for t in times:
+            xyz = interpolate(samples, t, max_gap)
+            if xyz is not None:
+                positions.append([t, *(median if static else xyz)])
+        if positions:
+            result.append(
+                dict(
+                    id=track["id"],
+                    label=track["label"],
+                    motion=track["motion"],
+                    yaw_rad=float(yaw),
+                    dimensions_m=track["dimensions_m"],
+                    source=track["source"],
+                    positions=positions,
+                )
+            )
+    return result
+
+
+def attach(cfg: dict) -> None:
+    out = Path(cfg["output"])
+    web = out / "web"
+    scene = web / "scene"
+    tl = json.loads((scene / "timeline.json").read_text())
+    times = [f["t"] for f in tl["frames"]]
+    if tl["clip"] != cfg["clip"]:
+        raise ValueError("Rebuild for this recording")
+    if cfg.get("geometry_source") == "person1" and tl["provenance"] != cfg["provenance"]:
+        raise ValueError("Rebuild the scene with the definitive geometry")
+    rig = load_rig(cfg)
+    np.testing.assert_allclose(
+        rig.at(times).reshape(-1, 16), [f["T_we"] for f in tl["frames"]], atol=1e-7
+    )
+    np.testing.assert_allclose(ground_plane(cfg, rig, display_only=True), tl["plane"])
+    opts = cfg["display"]
+    if opts.get("atlas_m"):
+        meta = json.loads((out / "atlas/metrics.json").read_text())
+        np.testing.assert_allclose(meta["plane"], tl["plane"])
+        step = opts["atlas_m"]
+        report = next(r for r in meta["resolutions"] if r["texel_m"] == step)
+        shutil.copyfile(out / "atlas" / f"{step:g}" / "atlas.png", scene / "road.png")
+        tl["atlas"] = dict(texture="road.png", **report)
+    if opts.get("tracks"):
+        data = json.loads((out / "tracks.json").read_text())
+        if any(not tr["id"].startswith(cfg["clip"] + "/") for tr in data["tracks"]):
+            raise ValueError("Unrelated tracks")
+        rendered = display_tracks(data["tracks"], times, opts["max_gap_s"])
+        save_json(scene / "semantic.json", dict(tracks=rendered, max_gap_s=opts["max_gap_s"]))
+        tl["semantic"] = "semantic.json"
+        print("Estimated tracks:", len(rendered))
+    install_viewer(cfg, web)
+    save_json(scene / "timeline.json", tl)
+
+
+def export_masks(
+    cfg: dict, cameras: list[str] | None = None, *, segmentation_only: bool = False
+) -> None:
+    """Deliver existing binary masks with their exact identity and native pixel grid."""
+    from hashlib import sha256
+    from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+    from src.shared.io import binary
+
+    out = Path(cfg["output"])
+    clip = cfg["clip"]
+    images = out / ("segmentation" if segmentation_only else "inference") / clip
+    dest = out / "person1_masks"
+    sync = {
+        row["frame_seq_no"]: row
+        for row in json.loads((out / "manifest" / clip / "sync.json").read_text())
+    }
+    inventory = json.loads((out / "inventory.json").read_text())[clip]["cameras"]
+    records = []
+    for name in dict.fromkeys(cameras or cfg["inference"]["cameras"]):
+        _, frames = source(cfg, name)
+        meta = inventory[name]
+        base = images / name
+        manifest = json.loads((base / "frames.json").read_text())
+        seen = set()
+        for row in manifest["frames"]:
+            seq = row["frame_seq_no"]
+            joined = sync.get(seq)
+            index = joined["cameras"].get(name) if joined is not None else None
+            if (
+                seq in seen
+                or index is None
+                or row["clip"] != clip
+                or row["camera"] != name
+                or row["space"] != "raw"
+                or row["size"] != meta["size"]
+                or row["t"] != joined["t"]
+                or row["pts"] != frames[index]["pts"]
+            ):
+                raise ValueError(f"Unmatched raw exclusion mask for {name} at SEI {seq}")
+            seen.add(seq)
+            mask = base / row["valid"]
+            binary(mask, tuple(meta["size"]))
+            content = mask.read_bytes()
+            digest = sha256(content).hexdigest()
+            relative = Path("masks") / name / f"{seq}-{digest}.png"
+            target = dest / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.is_file() or target.read_bytes() != content:
+                with NamedTemporaryFile(dir=target.parent, delete=False) as file:
+                    file.write(content)
+                Path(file.name).replace(target)
+            records.append(
+                dict(
+                    clip=clip,
+                    camera=name,
+                    frame_seq_no=seq,
+                    pts=row["pts"],
+                    pts_time_base=meta["time_base"],
+                    front_time_s=row["t"],
+                    image_size=meta["size"],
+                    pixel_domain="raw_distorted",
+                    mask=relative.as_posix(),
+                    excluded_class_ids=sorted(MOVABLE),
+                    margin_px=manifest["parameters"]["margin_px"],
+                )
+            )
+    if not records:
+        raise ValueError("No matching exclusion masks to export")
+    with TemporaryDirectory(dir=dest) as folder:
+        temporary_manifest = Path(folder) / "manifest.json"
+        save_json(temporary_manifest, dict(schema_version=1, keep=255, exclude=0, frames=records))
+        temporary_manifest.replace(dest / "manifest.json")
+    print(f"Exported {len(records)} masks to {dest}")

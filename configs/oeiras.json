@@ -1,4 +1,5 @@
 {
+  "geometry_source": "v3",
   "raw": "data/raw",
   "telemetry": "data/telemetry",
   "output": "results/oeiras",

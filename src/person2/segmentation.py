@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,8 +9,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.shared.common import save_image, save_json
-from src.shared.ingest.tesla import extract, source
+from src.person2.tracking import _fingerprint, track_ids, tracked_predictions
+from src.shared.io import save_image, save_json
+from src.shared.recordings import extract, source
 
 MOVABLE = {0, 1, 2, 3, 5, 7}
 
@@ -45,14 +45,6 @@ def valid_mask(
     return valid
 
 
-def track_key(clip: str, camera: str, number: int) -> str:
-    return f"{clip}/{camera}/{number}"
-
-
-def _fingerprint(mask: np.ndarray) -> bytes:
-    return hashlib.blake2b(mask, digest_size=16).digest()
-
-
 def _masks(result) -> np.ndarray:
     if result.masks is None:
         if len(result.boxes):
@@ -68,11 +60,7 @@ def serialize(
     raw, tracked, image: np.ndarray, row: dict, camera: str, clip: str, dest: Path, margin: int
 ) -> dict:
     """Match tracker-selected masks to *all* detections, including unconfirmed ones."""
-    ids = {}
-    if tracked.boxes.id is not None:
-        for mask, number in zip(_masks(tracked), tracked.boxes.id.tolist(), strict=True):
-            signature = _fingerprint(mask)
-            ids[signature] = track_key(clip, camera, int(number)) if signature not in ids else None
+    ids = track_ids(tracked, camera, clip, _masks) if tracked is not None else {}
     masks = _masks(raw)
     seq = row["frame_seq_no"]
     det = []
@@ -144,7 +132,9 @@ def serialize(
     )
 
 
-def infer(cfg: dict, limit: int | None = None, cameras: list[str] | None = None) -> None:
+def infer(
+    cfg: dict, limit: int | None = None, cameras: list[str] | None = None, *, tracking: bool = True
+) -> None:
     out = Path(cfg["output"])
     opts = cfg["inference"]
     weights = Path(opts["weights"])
@@ -164,7 +154,7 @@ def infer(cfg: dict, limit: int | None = None, cameras: list[str] | None = None)
     cv2.setNumThreads(2)
     sync = json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text())
     for camera in cameras or opts["cameras"]:
-        dest = out / "inference" / cfg["clip"] / camera
+        dest = out / ("inference" if tracking else "segmentation") / cfg["clip"] / camera
         video, rows = source(cfg, camera)
         selected = [
             {**rows[r["cameras"][camera]], "master_t": r["t"]}
@@ -178,28 +168,27 @@ def infer(cfg: dict, limit: int | None = None, cameras: list[str] | None = None)
         model = YOLO(str(weights))
         if model.task != "segment":
             raise ValueError("Expected YOLO segmentation model")
-        # Save pre-tracker results, since BoT-SORT can suppress new instances.
-        original = []
-        model.add_callback(
-            "on_predict_postprocess_end", lambda predictor: original.append(predictor.results[0])
+        prediction_options = dict(
+            device=opts["device"],
+            imgsz=opts["imgsz"],
+            verbose=False,
+            save=False,
+            retina_masks=True,
+            conf=opts["confidence"],
+            classes=opts["classes"],
         )
+        images = extract(video, selected)
+        if tracking:
+            predictions = tracked_predictions(model, images, opts["tracker"], prediction_options)
+        else:
+            predictions = (
+                (row, image, model.predict(image, **prediction_options)[0], None)
+                for row, image in images
+            )
         frames = []
-        for row, image in extract(video, selected):
-            original.clear()
-            result = model.track(
-                image,
-                persist=True,
-                tracker=opts["tracker"],
-                device=opts["device"],
-                imgsz=opts["imgsz"],
-                verbose=False,
-                save=False,
-                retina_masks=True,
-                conf=opts["confidence"],
-                classes=opts["classes"],
-            )[0]
+        for row, image, raw, tracked in predictions:
             record = serialize(
-                original[0], result, image, row, camera, cfg["clip"], dest, opts["margin_px"]
+                raw, tracked, image, row, camera, cfg["clip"], dest, opts["margin_px"]
             )
             frames.append(record)
             print(

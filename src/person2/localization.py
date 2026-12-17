@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from src.person2.tracking.tracks import motion
-from src.shared.common import save_json
-from src.shared.geometry.rig import Camera, ground_plane, load_rig
+from src.person2.tracking import motion
+from src.shared.geometry import Camera, ground_plane, load_rig
+from src.shared.io import save_json
 
 
 def intersect(
@@ -101,7 +101,7 @@ def triangulate(
 
 def localize(cfg: dict) -> None:
     rig = load_rig(cfg)
-    plane = ground_plane(cfg)
+    plane = ground_plane(cfg, rig)
     out = Path(cfg["output"])
     opts = cfg["localization"]
     stats = Counter()

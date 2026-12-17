@@ -9,10 +9,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from src.person2.segmentation.instances import valid_mask
-from src.shared.geometry.rig import load_rig
-from src.shared.ingest.tesla import source
-from src.shared.validation import binary
+from src.person2.segmentation import valid_mask
+from src.shared.geometry import load_rig
+from src.shared.io import binary
+from src.shared.recordings import source
 
 
 def check_scene(cfg: dict) -> dict:

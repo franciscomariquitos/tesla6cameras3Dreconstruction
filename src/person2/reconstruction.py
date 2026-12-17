@@ -11,16 +11,15 @@ import runpy
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
 from unittest.mock import patch
 
 import cv2
 import numpy as np
 
-from src.person2.export.scene import spz
-from src.shared.common import save_image, save_json
-from src.shared.geometry.rig import Rig, load_rig
-from src.shared.ingest.tesla import extract, source
+from src.person2.export import spz
+from src.shared.geometry import Rig, load_rig
+from src.shared.io import save_image, save_json
+from src.shared.recordings import extract, source
 
 
 @dataclass
@@ -46,17 +45,6 @@ class Surface:
     xyz: np.ndarray
     rgb: np.ndarray
     faces: np.ndarray | None = None
-
-
-class Backend(Protocol):
-    """Metric world geometry, OpenCV camera Z depths, RGB bytes and zero-based faces."""
-
-    def mvs(self, reference: View, neighbours: list[View]) -> Depth: ...
-    def fuse_tsdf(self, maps: Iterable[Depth], voxel_m: float) -> Surface: ...
-    def clean(self, cloud: Surface) -> Surface: ...
-    def mesh(self, cloud: Surface) -> Surface: ...
-    def texture(self, mesh: Surface, views: Iterable[View], glb: Path) -> None: ...
-    def optimize_gaussians(self, initial: Path, views: Iterable[View], settings: dict) -> Path: ...
 
 
 def unproject(depth: Depth) -> Surface:
@@ -179,7 +167,8 @@ def prepare(cfg: dict) -> None:
     opts = cfg["handoff"]
     rig = load_rig(cfg)
     out = Path(cfg["output"])
-    rig.verify(json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text()))
+    if cfg.get("geometry_source") != "person1":
+        rig.verify(json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text()))
     cv2.setNumThreads(3)
     dest = out / "handoff"
     index = []

@@ -17,4 +17,4 @@ python -m src audit --profile configs/rtx3060.json
 python -m src infer --profile configs/rtx3060.json --cameras front --limit 4
 ```
 
-Check predictions and peak VRAM before increasing the sample count. The profile uses a single image per inference call. The future_backend block proposes batch 1, 960 px width, 96 depth planes, 3 neighbours, 9 cm TSDF voxels and a 500k Gaussian cap. Only the inference settings are currently executable. Dense MVS, TSDF and Gaussian optimization require implementations of the backend contract and separate validation. Do not start a full job based solely on nominal VRAM.
+Check predictions and peak VRAM before increasing the sample count. The profile uses a single image per inference call. The future_backend block proposes batch 1, 960 px width, 96 depth planes, 3 neighbours, 9 cm TSDF voxels and a 500k Gaussian cap. Only the inference settings are currently executable. Dense MVS, TSDF and Gaussian optimization require implementations and separate validation. Do not start a full job based solely on nominal VRAM.

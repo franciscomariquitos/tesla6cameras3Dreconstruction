@@ -7,9 +7,8 @@ __pycache__/
 
 # Dados e resultados
 /data/*
-!/data/person1_input/
-/data/person1_input/*
-!/data/person1_input/README.md
+/person1_input/*
+!/person1_input/README.md
 results/
 weights/
 

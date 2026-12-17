@@ -8,13 +8,36 @@ The local demo plays **16.0012–30.0023 s** of the first Tesla recording over a
 
 | Path | Contents |
 | --- | --- |
-| src/shared/ | Common utilities, validation infrastructure, ingestion and geometry input adapters |
-| src/person2/ | Segmentation, tracking, localization, ground atlas, reconstruction, export and output validation |
+| src/shared/ | recordings.py for Tesla ingestion and telemetry, geometry.py for input adapters, io.py for configuration and file I/O |
+| src/person2/ | segmentation.py, tracking.py, localization.py, ground.py, reconstruction.py, export.py and evaluation.py |
 | viewer/ | Person 2's Reality View |
-| data/person1_input/ | Local drop-off for definitive geometry from Person 1 |
-| data/pointclouds/ | Original V1 and V3 inputs at their existing paths |
+| person1_input/ | Definitive Person 1 camera and cloud bundle |
+| data/pointclouds/ | Original provisional V1 and experimental V3 artifacts |
+| configs/, scripts/, tests/, docs/ | Profiles, checks, regression tests and project documentation |
 
-Use the [geometry contract](docs/DATA_CONTRACT.md#replacement-geometry) to configure Person 1's inputs, or retain the default V3 configuration for the existing demo.
+Person 1 owns calibration, extrinsics, feature matching, pose and scale estimation, classical triangulation and registration, and geometric validation. Person 2 owns detection, masks, tracking, object localization, complementary dense and visual reconstruction, the viewer and evaluation of those outputs.
+
+## Exchange data between students
+
+**Person 1 → Person 2.** Deliver `person1_input/cameras.npz` and `pointcloud.ply` with recording and coordinate notes in `README.md`. A MATLAB v7 or Python export can be packaged with the supplied adapter. A missing definitive file fails with the file name. The default profile continues to run the existing experimental V3 demo.
+
+```bash
+.venv/bin/python -m scripts.person1_bundle --example
+.venv/bin/python -m scripts.person1_bundle --cameras camera_export.mat --cloud registered.ply --notes delivery.md
+.venv/bin/python -m src audit --profile configs/person1.json
+.venv/bin/python -m src build --profile configs/person1.json
+.venv/bin/python -m http.server 8803 --bind 127.0.0.1 --directory results/person1/web
+```
+
+Set `clip` in the definitive profile if the delivery uses a different recording than the default. Review the inference and pose intervals for that clip before running those stages. [Person 1 bundle guide](person1_input/README.md)
+
+**Person 2 → Person 1.** Deliver the complete `results/oeiras/person1_masks/` directory, including its manifest and binary PNGs. The manifest identifies original distorted frames by recording, camera, exact SEI ID and PTS. In the exclusion mask, 255 keeps a candidate pixel and 0 excludes it. Missing frames have no mask entry. Static signs are outside the excluded class set. [Pixel domains and polarity](docs/DATA_CONTRACT.md#pixel-domains)
+
+```bash
+.venv/bin/python -m src export-masks
+```
+
+The existing `infer` command still runs YOLO and BoT-SORT together. `segment` runs YOLO alone and writes to a separate `segmentation/` output. `track` runs the existing joint pipeline using per-camera BoT-SORT. `localize` consumes those saved tracks with the selected rig. Use `--segmentation-only` for `export-masks` when delivering masks from `segment`.
 
 ## Open the existing export
 

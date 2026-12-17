@@ -5,8 +5,8 @@ This directory contains the Person 2 semantic reconstruction and visualization w
 ## Ownership and layout
 
 - Place ingestion, geometry input adapters, provisional telemetry poses and generic validation in src/shared/. Keep shared imports independent of src/person2/.
-- Place semantic processing and its output checks in src/person2/. Person 2 also owns viewer/. See docs/RESPONSIBILITIES.md.
-- Person 1 owns calibration, pose estimation, sparse reconstruction, alignment and geometric validation. Use data/person1_input/ for the local handoff under docs/DATA_CONTRACT.md. Keep its products private. The default configuration uses the existing experimental V3 rig and mesh for development.
+- Keep segmentation.py, tracking.py and localization.py distinct. Place Person 2 processing and evaluation in src/person2/. Person 2 also owns viewer/. See docs/RESPONSIBILITIES.md.
+- Person 1 owns calibration, pose estimation, sparse reconstruction, alignment and geometric validation. Use person1_input/ for the local handoff under docs/DATA_CONTRACT.md. Keep its products private. The default configuration uses the existing experimental V3 rig and mesh for development.
 
 ## Scope and privacy
 
