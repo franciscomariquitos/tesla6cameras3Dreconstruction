@@ -11,9 +11,16 @@ We use synchronized Tesla recordings and telemetry to reconstruct urban geometry
 | Person 3 | src/person3/segmentation.py, tracking.py, localization.py, model_library.py and evaluation.py. YOLO, instance and exclusion masks, per-camera and cross-camera tracking, object triangulation, localization, motion, dimensions, orientation, trajectories, models and semantic evaluation. Owns assets/, person3_input/, requirements-semantic.txt, configs/person3.json and tests/test_{instances,localize,mask_delivery}.py |
 | Shared | src/__main__.py, src/shared/{io,recordings,geometry}.py, configs/{oeiras,clip2-poses,rtx3060}.json, tests/test_{geometry,ingest,team}.py, base dependencies, pyproject.toml, Git rules, CI, onboarding, history and contracts. Francisco coordinates integration. Review changes with affected owners |
 
-The two Portuguese notes and historical reports preserve earlier assumptions. Use this checkout's root for all commands, including old extraction instructions. See [data interfaces](docs/DATA_CONTRACT.md), [workflow, artifact inventory and course pointer](docs/COLLABORATION.md), [architecture](docs/ARCHITECTURE.md), [attribution](docs/ATTRIBUTION.md) and [progress](docs/PROGRESS.md).
+The two Portuguese notes and historical reports preserve earlier assumptions. Use this checkout's root for all commands, including old extraction instructions. See [data interfaces](docs/DATA_CONTRACT.md), [course workflow, artifact inventory and portfolio export](docs/COLLABORATION.md), [architecture](docs/ARCHITECTURE.md), [attribution](docs/ATTRIBUTION.md) and [progress](docs/PROGRESS.md).
 
 ## Setup
+
+Clone the [course repository](https://github.com/fcbranco/MEEC-PIV) and run the Part III commands from its project directory.
+
+```bash
+git clone git@github.com:fcbranco/MEEC-PIV.git
+cd MEEC-PIV/Projeto/Parte3
+```
 
 Python 3.10, Node 22 and Chrome with WebGL2 are the tested environment. Skip installation for the existing prepared checkout. With a fresh clone create the environment and install the public dependencies. The synthetic export tests need the pinned FaceNinja encoder, notices and traffic templates. The reference commands below are for a fresh checkout only.
 

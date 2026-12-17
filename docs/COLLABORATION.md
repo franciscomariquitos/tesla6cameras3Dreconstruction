@@ -1,86 +1,41 @@
 # Team workflow
 
-## One authoritative private repository
+## Course repository
 
-Use `franciscomariquitos/tesla6cameras3Dreconstruction`. Francisco coordinates integration. Each student needs private read access and write access for their branches. Keep main stable. The course repository holds a pointer only.
+The authoritative project is [MEEC-PIV](https://github.com/fcbranco/MEEC-PIV) under `Projeto/Parte3/`. Develop there on topic branches and submit pull requests to course `main`. Prior course parts have their own directories. The Part III import uses Git subtree with full source history. Use a merge commit for the integration PR to preserve that history.
 
-Before publication verify the destination, private visibility, access, author email metadata, camera notes, recording identifiers and history with the team. Inspect all local branches, tags, staged paths, largest blobs and secrets. If sensitive content appears, pause publication, revoke exposed credentials, restrict access and agree on remediation before any history rewrite. Ignoring a file does not remove its history.
-
-The local main at 664e04a is an ancestor of the audited feature tip b812c5c. Keep the local rollback tag private. After approval, first check the remote without changing it.
+Every student needs access to the private course repository. Confirm repository visibility and write access before publication. Obtain the team's agreement before publishing any Part III source or history to a public repository.
 
 ```bash
-git remote -v
-git status --short --branch
-git log -1 --oneline feature/semantic-reconstruction
-git merge-base --is-ancestor main feature/semantic-reconstruction
-git ls-remote --symref origin HEAD 'refs/heads/*'
-```
-
-Only for an empty, confirmed private destination after review of the integration tip, publish that exact tip as main. Never push the old local main first.
-
-```bash
-git push origin feature/semantic-reconstruction:refs/heads/main
-git fetch origin
+git clone git@github.com:fcbranco/MEEC-PIV.git
+cd MEEC-PIV
 git switch main
-git merge --ff-only origin/main
-git branch --set-upstream-to=origin/main
+git pull --ff-only
+git switch -c person2/viewer  # Person 1 uses person1/calibration. Person 3 uses person3/segmentation.
+cd Projeto/Parte3
 ```
 
-If the destination has history, fetch and inspect it first. Coordinate any unrelated history with its maintainer. With a compatible existing main, publish only the feature branch with `git push -u origin feature/semantic-reconstruction`, then open a reviewed PR into main. Do not force-push. Confirm the default branch and exact merged commit on GitHub.
+Set up the environment from this directory using the [README](../README.md#setup). Use the same directory for Python modules, npm and the local viewer. Keep datasets, credentials, local environments, weights and generated output out of commits. Use focused commits and request review from everyone affected by shared interfaces. Check `git diff --cached --stat` from the course root before committing. Push your topic branch to course origin and open a PR into main. If a merge conflicts, use `git status`, resolve the relevant files with their owners, stage the resolutions and rerun tests before completing the merge.
 
-Replace every handle in .github/CODEOWNERS.example and rename it CODEOWNERS after confirming the three accounts. Require PR review, passing CPU checks, no force pushes and no branch deletion on main where available. Request approval from every affected student on shared code, profiles, coordinate conventions and contracts. A single owner review is insufficient for the team agreement. The workflow uses synthetic inputs and a pinned public FaceNinja sparse checkout. It sends no project results to CI.
+## GitHub Actions and ownership
 
-## Daily development
+GitHub discovers workflows and CODEOWNERS at the course repository level. The imported `.github/workflows/cpu.yml` and `.github/CODEOWNERS.example` are carried with Part III for reference and portfolio export.
+
+For later maintainer activation, add a distinct root workflow such as `.github/workflows/parte3-cpu.yml`. Scope push and PR path filters to `Projeto/Parte3/**` and that root workflow file. Use `defaults.run.working-directory: Projeto/Parte3`. Set the FaceNinja checkout action's `path` to `Projeto/Parte3/references/diy-tesla-fsd-reality-view` because action paths are checkout-root relative. Run the synthetic test suite with its pinned public reference files and no private data. Merge rules from the nested template into the effective course CODEOWNERS with directory paths prefixed by `/Projeto/Parte3` and the catch-all scoped to `/Projeto/Parte3/**`. Replace the three placeholders with accounts that have write access. Put the more specific rules after the broader course rules. Keep the existing course owners, workflows and settings in place.
+
+## One-way portfolio export
+
+Course main is the input side. The [portfolio repository](https://github.com/franciscomariquitos/tesla6cameras3Dreconstruction) receives only the contents and history of `Projeto/Parte3`. In the root of the course clone, after the integration PR is merged and with a clean checkout, use:
 
 ```bash
-git clone git@github.com:franciscomariquitos/tesla6cameras3Dreconstruction.git
-cd tesla6cameras3Dreconstruction
-git switch -c person3/tracking-localization origin/main
-# Follow the setup in README.md, edit, then review only intended paths.
-git add src/person3/localization.py tests/test_localize.py
-git diff --cached
-.venv/bin/python -m pytest -q
-git commit -m "Validate track support against the recording"
-git fetch origin
-git merge origin/main
-git push -u origin HEAD
+git fetch origin main
+git subtree split --prefix=Projeto/Parte3 origin/main -b parte3-portfolio-export
+git fetch git@github.com:franciscomariquitos/tesla6cameras3Dreconstruction.git main
+git merge-base --is-ancestor FETCH_HEAD parte3-portfolio-export &&
+  git push git@github.com:franciscomariquitos/tesla6cameras3Dreconstruction.git parte3-portfolio-export:refs/heads/main
 ```
 
-Use focused branches such as person1/calibration, person1/classical-reconstruction, person2/gaussian-splatting, person2/meshing, person2/viewer, person3/segmentation or person3/model-library. If a merge conflicts, inspect `git status`, agree on semantics with the owner, edit the marked files, stage only resolved paths, rerun tests and use `git merge --continue`. Use `git merge --abort` to abandon an unresolved merge. Open a PR into main describing data versions, checks, uncertainty and compatibility. Reviewers use the same private inputs. Update local main with `git pull --ff-only` on main.
-
-## Course pointer
-
-No live path or permissions have been verified. In an authorized checkout of fcbranco/MEEC-PIV, verify repository identity, default branch, write or PR rights, available path and .gitmodules. Confirm that graders have separate private access to the project. Stop if the path exists, is already registered, or points elsewhere. After explicit course integration approval and publication of the reviewed project commit, run on a course feature branch from its updated default branch.
-
-```bash
-git remote -v
-git status --short
-git ls-tree HEAD -- Projeto/Parte3
-git submodule status
-test ! -e Projeto/Parte3 && test ! -L Projeto/Parte3
-git switch -c project/parte3-pointer
-git submodule add git@github.com:franciscomariquitos/tesla6cameras3Dreconstruction.git Projeto/Parte3
-git -C Projeto/Parte3 rev-parse HEAD
-git add .gitmodules Projeto/Parte3
-git diff --cached --submodule
-git commit -m "Reference the reviewed six-camera reconstruction"
-```
-
-Submit a course PR with maintainer approval. The index entry must have mode 160000. For readers and for subsequent updates use the following commands separately.
-
-```bash
-git clone --recurse-submodules git@github.com:fcbranco/MEEC-PIV.git
-# Or inside an existing course checkout
-git submodule update --init --recursive -- Projeto/Parte3
-# Maintainer only, on a fresh course branch with a clean submodule
-git -C Projeto/Parte3 fetch origin main
-git -C Projeto/Parte3 switch --detach origin/main
-git diff --submodule
-git add Projeto/Parte3
-git commit -m "Advance Parte3 to the reviewed main commit"
-```
-
-Check the exact SHA against the approved release before committing. Never develop a second copy inside the course repository.
+For repeat exports refresh the local split branch with another `git subtree split -b` run. If the ancestry check fails, inspect the portfolio-only commits and integrate any desired source changes via a course PR. Preserve both histories and agree on a fast-forward reconciliation before updating the portfolio. Keep direct development in the course repository. Confirm destination visibility and publication approval before each first public distribution.
 
 ## Restricted artifact inventory
 
