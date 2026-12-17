@@ -130,6 +130,23 @@ def install_viewer(cfg: dict, out: Path) -> None:
         shutil.copyfile(ref / f"assets/traffic/{model}.opt.glb", out / f"{model}.glb")
 
 
+def stage_ego_model(web: Path, timeline: dict) -> None:
+    """Stage the optional, locally installed Person 2 vehicle and its credits."""
+    timeline.pop("ego_model", None)
+    root = Path("results/ego-assets/juniper")
+    model, credits = root / "model.glb", root / "CREDITS.md"
+    if model.is_file() and credits.is_file():
+        dest = web / "scene" / "ego"
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(model, dest / model.name)
+        (dest / credits.name).write_text(
+            credits.read_text()
+            + "\nReality View adaptation: white exterior paint, ego-axis conversion "
+            "and metric ground-centred placement at display time.\n"
+        )
+        timeline["ego_model"] = "ego/model.glb"
+
+
 def build(cfg: dict) -> None:
     out = Path(cfg["output"])
     web = Path(cfg.get("web_output", out / "web"))
@@ -216,8 +233,9 @@ def build(cfg: dict) -> None:
         clip=cfg["clip"],
         provenance=cfg["provenance"],
     )
-    save_json(scene / "timeline.json", timeline)
     install_viewer(cfg, web)
+    stage_ego_model(web, timeline)
+    save_json(scene / "timeline.json", timeline)
     print(f"{scene}: {len(frames)} photos, {times[0]}–{times[-1]} s, {len(xyz)} RGB samples")
 
 
@@ -355,4 +373,5 @@ def attach(cfg: dict) -> None:
         name: stage_predictions(cfg, scene, name) for name in opts.get("predictions", [])
     }
     install_viewer(cfg, web)
+    stage_ego_model(web, tl)
     save_json(scene / "timeline.json", tl)

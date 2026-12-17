@@ -133,6 +133,37 @@ async function model(name,colour){
   result.add(g);
   return result;
 }
+async function egoModel(timeline){
+  if(timeline.ego_model){
+    try{
+      const juniper=(await loader.loadAsync("./scene/"+timeline.ego_model)).scene;
+      // Studio GLB is +Y up, -Z forward. Convert to ego forward, left, up.
+      juniper.applyMatrix4(new T.Matrix4().makeBasis(new V(0,-1,0),new V(0,0,1),new V(-1,0,0)));
+      const bounds=new T.Box3().setFromObject(juniper,true);
+      const length=bounds.max.x-bounds.min.x;
+      if(!Number.isFinite(length)||length<=0)throw Error("Invalid Juniper dimensions");
+      juniper.scale.multiplyScalar(4.794/length);
+      bounds.setFromObject(juniper,true);
+      const centre=bounds.getCenter(new V());
+      juniper.position.sub(new V(centre.x,centre.y,bounds.min.z));
+      juniper.traverse(node=>{
+        if(!node.isMesh)return;
+        for(const material of [node.material].flat()){
+          if(material.name==="exterior_paint")material.color.setHex(0xf2f3f5);
+        }
+      });
+      const group=new T.Group();
+      group.add(juniper);
+      state.egoModel="juniper";
+      el("ego-credit").hidden=false;
+      return group;
+    }catch(error){
+      console.warn("Juniper unavailable, using the generic ego vehicle",error);
+    }
+  }
+  state.egoModel="generic";
+  return model("suv",0xe7f4ff);
+}
 function path(){
   const p=frames.map(f=>new V(f.p.x,f.p.y,f.ground+.075));
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p),p.length*2,.045,6,false),
@@ -253,7 +284,7 @@ async function boot(){
   if(innerWidth<800)el("layers").open=false;
   layer("route",path());
   el("status").textContent="Loading street and vehicle…";
-  const loaded=await Promise.all([model("suv",0xe7f4ff),points(tl.static,tl.sigma),
+  const loaded=await Promise.all([egoModel(tl),points(tl.static,tl.sigma),
     tl.mesh?loader.loadAsync("./scene/"+tl.mesh):null]);
   ego=loaded[0];
   ego.position.x=-.8; // illustrative front-camera lever arm

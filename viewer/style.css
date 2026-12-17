@@ -59,3 +59,6 @@ body:has(#comparison:not([hidden])) :is(#layers,#legend,#inset){display:none}
  nav button{font-size:clamp(11px,3vw,14px);padding:9px 2vw}
  details{top:128px}
 }
+
+#ego-credit[hidden]{display:none}
+#ego-credit a{color:inherit}

@@ -15,6 +15,7 @@ try{
  const state=()=>page.evaluate(()=>window.reality);
  console.log(await state());
  assert.ok((await state()).ready);
+ if(process.env.CHECK_EGO)assert.equal((await state()).egoModel,process.env.CHECK_EGO);
  const shot=async name=>{
    await page.waitForFunction(()=>{
      const node=document.querySelector(window.reality.mode==="compare"?"#rectified":"#front");
@@ -68,5 +69,14 @@ try{
  await shot("points");
  assert.ok((await state()).samples>0);
  assert.deepEqual(errors,[]);
+ if(process.env.CHECK_EGO==="juniper"){
+   await page.route("**/scene/ego/model.glb",route=>route.fulfill({status:200,body:"Invalid GLB"}));
+   await page.reload();
+   await page.waitForFunction(()=>window.reality?.ready||window.reality?.errors.length,null,{timeout:90000});
+   assert.ok((await state()).ready);
+   assert.equal((await state()).egoModel,"generic");
+   assert.equal(await page.locator("#ego-credit").isVisible(),false);
+   assert.deepEqual(errors,[]);
+ }
  console.log("Viewer passed");
 }finally{await browser.close()}
