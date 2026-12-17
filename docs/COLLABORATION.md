@@ -37,20 +37,19 @@ git merge-base --is-ancestor FETCH_HEAD parte3-portfolio-export &&
 
 For repeat exports refresh the local split branch with another `git subtree split -b` run. If the ancestry check fails, inspect the portfolio-only commits and integrate any desired source changes via a course PR. Preserve both histories and agree on a fast-forward reconciliation before updating the portfolio. Keep direct development in the course repository. Confirm destination visibility and publication approval before each first public distribution.
 
-## Restricted artifact inventory
+## Generated development artifacts
 
-Use a restricted team Drive folder with named student access. No public links, credentials, machine configuration or raw imagery in issues, logs or PRs. Each owner publishes a versioned folder with relative paths, format, provenance, source commit, conventions and SHA-256 list. Verify from the root with `sha256sum -c results/delivery.sha256`. Keep previous versions. Transfer only required rows below. The Oeiras snapshot refers to b812c5c.
+Place the following paths under `MEEC-PIV/Projeto/Parte3/` on each workstation. Retrieve only the generated products required for your work from the restricted team storage. Reuse the original recordings, calibration, telemetry and V3 inputs already on Drive at the paths configured under `data/`.
 
-| Owner | Local paths and format | Use |
-| --- | --- | --- |
-| Team | data/raw/ original two ZIPs, data/telemetry/ original CSVs | Full audit or Person 1 reconstruction |
-| Team | results/oeiras/inventory.json and manifest/ (~5 MB), matching cache/ MP4 paths as needed | Exact SEI/PTS, only download cameras being decoded. Keep the relative paths in inventory |
-| Person 1 | person1_input/ NPZ, PLY and provenance notes | Future definitive release |
-| Team | data/calibration/tesla_calibration_6_cameras.zip, data/pointclouds/v3/poses_e_intrinsecos.npz and diagnostico/planes.json | V3 provisional rig, poses and plane for localization or overlays |
-| Person 2 | V3 Oeiras_16_30s.glb, results/oeiras/atlas/ and web/ | Build with GLB or use prebuilt web (~168 MB) and atlas for attach. Playback alone needs only web |
-| Person 2 | results/oeiras-gs-phase1/ (~42 MB), V3 diagnostico/sparse_bundle_adjustment.npz | CPU check uses prepared folder alone. Replay adds BA archive, rig, manifest and cached front video |
-| Person 3 | results/oeiras/inference/ (~16 MB), tracks.json and person1_masks/ (~1 MB) | Existing provisional observations, states and independent classical masks |
-| Person 3 | person3_input/ JSON and PNGs, assets/models/ licensed GLB, weights/ optional local PT | New delivery by run and geometry version. Weights only for inference |
+| Workflow | Generated products to place locally |
+| --- | --- |
+| Person 1 classical reconstruction | `results/oeiras/person1_masks/` with the JSON manifest and referenced PNGs. Add `results/oeiras/inventory.json` and `results/oeiras/manifest/` if using the existing synchronization. |
+| Person 2 Phase 1 CPU validation | `results/oeiras-gs-phase1/` intact. Replay also uses the Oeiras inventory and manifests and the front recording decoded at the matching relative cache path. |
+| Person 3 provisional localization | `results/oeiras/inventory.json`, `results/oeiras/manifest/` and `results/oeiras/inference/`. The V3 calibration, rig and plane come from the existing Drive dataset. |
+| Person 3 completed overlay handoff | Install the next versioned `tracks.json` under `person3_input/`. Include the matching `inference/` streams only for consumers of 2D data. |
+| Viewer playback | `results/oeiras/web/` suffices for playback. Attaching updated overlays also needs the Oeiras inventory and manifests, `results/oeiras/atlas/`, and an approved object delivery or `results/oeiras/tracks.json`. |
+
+Rebuild extracted camera MP4 caches from the existing recordings with `python -m src audit` when needed. Preserve the relative paths in the inventory if reusing the cache. Use individual access to the licensed Juniper source in the [viewer roadmap](PERSON2_ROADMAP.md#future-reality-view-improvement--2025-model-y-juniper). Exclude its GLB from Git and shared source-only archives. Keep private captures, geometry, masks and exports out of GitHub. Include the source commit, geometry version and checksums with each generated delivery.
 
 Snapshot SHA-256 values for the private handoff follow. Generated files may change after a rerun.
 
