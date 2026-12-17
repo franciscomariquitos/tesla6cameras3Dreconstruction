@@ -39,6 +39,10 @@ Set `clip` in the definitive profile if the delivery uses a different recording 
 
 The existing `infer` command still runs YOLO and BoT-SORT together. `segment` runs YOLO alone and writes to a separate `segmentation/` output. `track` runs the existing joint pipeline using per-camera BoT-SORT. `localize` consumes those saved tracks with the selected rig. Use `--segmentation-only` for `export-masks` when delivering masks from `segment`.
 
+## Gaussian Splatting Phase 1
+
+The provisional V3 front-camera experiment uses original bundle-adjustment points, exact decoded timestamps, rectified images and paired geometric and static masks. The 24 training views share a fixed seed across the baseline and masked experiments. Six views are held out and six serve as a temporal guard. See the [experiment report](docs/GAUSSIAN_PHASE1.md) for reproduction, diagnostics and the CUDA commands for later training.
+
 ## Open the existing export
 
 Run from the project root. No installation, model download or GPU is needed to play this workspace's existing export.

@@ -59,3 +59,7 @@ Flattened the approved layout into seven Person 2 modules, three shared modules 
 Exported 104 byte-identical exclusion masks under results/oeiras/person1_masks/. The manifest records the native distorted domain, SEI, integer PTS, time base and mask polarity. The existing movable-class rule remains in effect. Detection-only and joint tracking smoke runs each processed two front images in an isolated output directory.
 
 Twenty-seven tests passed. Rebuilt and attached V3 in an isolated output directory. The timeline, semantic overlay, SPZ, road texture and GLB matched the existing export byte-for-byte. Chrome validation passed and the Compare screenshot was inspected. Original dataset checksums and reference repository status matched the pre-refactor snapshot. The variable line count reflects the new contract, validation and mask delivery.
+
+## 14 · Gaussian Splatting Phase 1
+
+Audited 36 synchronized V3 rig knots and replayed the original BA observations. Prepared the front-only experiment with 24 train, six eval and six guard views and 1,765 BA seed points. Inspected native-domain reprojection comparisons and removed three distant seed candidates with the documented 80 m range gate. Separate geometrically valid and object-exclusion masks support paired loss experiments. The CPU dataset and mask-gradient checks passed. Local CUDA was unavailable and the local NetBird daemon required login. The CUDA training commands are ready for a future device check. See [the Phase 1 report](GAUSSIAN_PHASE1.md).

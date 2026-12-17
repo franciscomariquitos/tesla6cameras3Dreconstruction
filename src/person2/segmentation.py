@@ -133,7 +133,13 @@ def serialize(
 
 
 def infer(
-    cfg: dict, limit: int | None = None, cameras: list[str] | None = None, *, tracking: bool = True
+    cfg: dict,
+    limit: int | None = None,
+    cameras: list[str] | None = None,
+    *,
+    tracking: bool = True,
+    sequences: set[int] | None = None,
+    destination: Path | None = None,
 ) -> None:
     out = Path(cfg["output"])
     opts = cfg["inference"]
@@ -154,7 +160,11 @@ def infer(
     cv2.setNumThreads(2)
     sync = json.loads((out / "manifest" / cfg["clip"] / "sync.json").read_text())
     for camera in cameras or opts["cameras"]:
-        dest = out / ("inference" if tracking else "segmentation") / cfg["clip"] / camera
+        dest = (
+            (destination or out / ("inference" if tracking else "segmentation"))
+            / cfg["clip"]
+            / camera
+        )
         video, rows = source(cfg, camera)
         selected = [
             {**rows[r["cameras"][camera]], "master_t": r["t"]}
@@ -162,7 +172,12 @@ def infer(
             if camera in r["cameras"] and opts["interval"][0] <= r["t"] <= opts["interval"][1]
         ]
         stride = opts.get("camera_strides", {}).get(camera, opts["stride"])
-        selected = selected[::stride][: limit or opts["limit"]]
+        if sequences is None:
+            selected = selected[::stride][: limit or opts["limit"]]
+        else:
+            selected = [r for r in selected if r["frame_seq_no"] in sequences]
+            if {r["frame_seq_no"] for r in selected} != sequences:
+                raise ValueError(f"{camera} is missing one or more requested SEI IDs")
         if not selected:
             raise ValueError(f"No {camera} frames in interval")
         model = YOLO(str(weights))
