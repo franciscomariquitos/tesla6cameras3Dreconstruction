@@ -1,4 +1,0 @@
--r requirements.txt
-# Install CPU or CUDA torch and torchvision first. See README.
-ultralytics==8.4.234
-lap==0.5.14

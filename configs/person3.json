@@ -1,7 +1,0 @@
-{
-  "web_output": "results/team-v3/web",
-  "object_output": "results/team-v3/tracks.json",
-  "objects": "person3_input/tracks.json",
-  "detections": "person3_input/inference",
-  "catalog": "assets/catalog.json"
-}

@@ -34,7 +34,7 @@ class Viewer(SimpleHTTPRequestHandler):
 
 def demo(port):
     if not (ROOT / "demo/scene/full/timeline.json").is_file():
-        raise SystemExit("Copy demo/ from PART3/CODE/ in PIV_PART3_DEMO_FINAL.zip next to main.py.")
+        raise SystemExit("Extract the demo package alongside the code to supply CODE/demo.")
     # O servidor só aceita ligações desta máquina. O navegador pode pedir várias imagens
     # em paralelo enquanto carrega a geometria.
     with ThreadingHTTPServer(("127.0.0.1", port), partial(Viewer, directory=str(ROOT / "demo"))) as server:

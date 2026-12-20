@@ -1,7 +1,0 @@
-{
-  "name": "oeiras-reality-view",
-  "private": true,
-  "type": "module",
-  "dependencies": {"three": "0.180.0"},
-  "devDependencies": {"playwright-core": "1.56.1"}
-}

@@ -8,7 +8,6 @@ __pycache__/
 # Dados e resultados
 /data/*
 /person1_input/*
-!/person1_input/README.md
 results/
 weights/
 
@@ -34,11 +33,9 @@ node_modules/
 dist/
 .ruff_cache/
 
-# Private semantic deliveries, unscreened models and local environments
+# Dados de trabalho e modelos locais
 /person3_input/*
-!/person3_input/README.md
 /assets/models/*
-!/assets/models/.gitkeep
 *.glb
 *.gltf
 *.obj
@@ -66,7 +63,7 @@ secrets/
 *.local.*
 .DS_Store
 
-# Private replay data next to main.py, including the original ZIP layout
+# Dados privados da demonstração e pastas do ZIP
 /demo/
 /inputs/
 /geometry-data/
