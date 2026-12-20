@@ -98,7 +98,8 @@ def spz(cfg: dict, xyz: np.ndarray, rgb: np.ndarray, dest: Path) -> None:
 def install_viewer(cfg: dict, out: Path) -> None:
     """Copy only browser resources, never serve the project or raw capture folders."""
     out.mkdir(parents=True, exist_ok=True)
-    for path in Path("viewer").glob("*"):
+    # The V3 export uses its own viewer. The final replay loads the one at the project root.
+    for path in Path(__file__).with_name("viewer").glob("*"):
         if path.suffix in (".js", ".html", ".css"):
             shutil.copyfile(path, out / path.name)
     base = Path("node_modules/three")

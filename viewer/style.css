@@ -48,6 +48,7 @@ option{background:#0c1928}
  footer{gap:6px}#rate{padding:5px}#play{width:32px;height:32px}.speed{display:block;text-align:center}.speed b{display:block}
 }
 #legend{color:#ffd27c;bottom:calc(var(--edge) + 90px);left:var(--edge);max-width:42vw;padding:10px 15px;font-size:13px}
+/* A fotografia e o separador usam a mesma fração da largura da janela. A projeção em app.js reproduz o recorte de cover. */
 #comparison{position:absolute;inset:0;pointer-events:none;--split:50%}
 #rectified{width:100%;height:100%;object-fit:cover;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#65ead6;box-shadow:0 0 3px #000}
@@ -62,3 +63,92 @@ body:has(#comparison:not([hidden])) :is(#layers,#legend,#inset){display:none}
 
 #ego-credit[hidden]{display:none}
 #ego-credit a{color:inherit}
+[hidden]{display:none!important}
+#layers{max-height:calc(100dvh - 230px);overflow:auto;scrollbar-width:thin}
+#tuning{border-top:1px solid #ffffff24;margin-top:12px}
+#tuning label{justify-content:space-between;font-size:12px}
+#tuning input{width:85px}
+#inspection{right:var(--edge);top:calc(var(--edge) + 77px);padding:10px;display:grid;grid-template-columns:auto auto;gap:7px;align-items:center;font-size:12px}
+#inspection label,#compareObjects{margin:0}
+#inspection button{font-size:12px;padding:6px;color:var(--a)}
+#quality{grid-column:span 2;color:#bfd6e2;font-size:11px}
+#diagnostics{left:var(--edge);bottom:calc(var(--edge) + 89px);padding:8px 13px;font-size:12px;color:var(--a)}
+body:has(#diagnostics:not([hidden])) #legend{bottom:calc(var(--edge) + 132px)}
+/* O SVG e a imagem ocupam o mesmo painel para manter os contornos alinhados quando a janela muda de tamanho. */
+#streams{inset:calc(var(--edge) + 68px) var(--edge) calc(var(--edge) + 85px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:8px;background:#08121c;padding:8px}
+#streams button,#cameraTile button{padding:0;position:relative;background:#030b11;overflow:hidden}
+#streams :is(img,svg),#cameraTile :is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#streams span,#cameraTile span{position:absolute;bottom:0;left:0;padding:5px 8px;background:#081321cc;font-size:11px}
+#cameraTile{padding:4px;aspect-ratio:1.54}
+#cameraTile button{width:100%;height:100%}
+body:has(#comparison:not([hidden])) #cameraTile,.grid :is(#layers,#legend,#diagnostics,nav,.stamp),body:not(:has(#comparison:not([hidden]))) #compareObjects{display:none}
+.grid #inspection{top:var(--edge);grid-template-columns:repeat(5,auto);padding:5px}
+.grid #quality{display:none}
+#outlines{position:absolute;inset:0;width:100%;height:100%}
+/* O modo imersivo esconde os controlos e as anotações sem alterar a pose nem parar o relógio. */
+body.immersive :is(header,footer,.glass,#divider,#outlines){display:none!important}
+body.immersive #rectified{visibility:hidden!important}
+@media(max-width:1000px){.stamp{display:none}#inspection{top:85px}.grid .brand{display:none}}
+@media(max-width:700px){#inspection{top:130px}#streams{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}.grid #inspection{grid-template-columns:repeat(3,auto)}#layers{max-width:39vw}#tuning input{width:50px}#diagnostics{bottom:86px}#split{gap:4px;font-size:11px}}
+.grid #inspection{grid-template-columns:repeat(7,auto)}
+.grid #view{visibility:hidden}
+.grid #immersive{display:none}
+#tuning output{min-width:40px;text-align:right;color:var(--a)}
+#tuning input{width:72px}
+@media(max-width:700px){.grid #inspection{grid-template-columns:repeat(3,auto)}}
+#compositionControls{grid-column:span 2;display:flex;gap:6px}
+#compositionControls select{flex:1}
+#preset{margin-top:7px;width:100%}
+.grid #compositionControls{display:none}
+body:has(#diagnostics:not([hidden])) #layers{max-height:calc(100dvh - 286px)}
+body:has(#diagnostics:not([hidden])) #layers label{margin-top:7px}
+.native #inspection{width:min(324px,36vw);grid-template-columns:repeat(2,minmax(0,1fr))}
+.native #cloud,.native #composition,.native #key{grid-column:span 2;width:100%}
+.native #key{color:var(--a);font-size:11px}
+.native #cameraTile{max-height:calc(100dvh - 465px)}
+.native #variant,.native #camera{min-width:0}
+.native #layers{max-width:28vw}
+.native.grid #inspection{width:auto;max-width:100%;grid-template-columns:repeat(6,auto)}
+.native.grid :is(#key,#cloud){display:none}
+.native nav button{padding-inline:10px}
+@media(max-height:650px){.native #cameraTile{width:auto;min-width:190px;height:min(120px,22vh)}}
+@media(max-width:700px){.native #inspection{width:45vw}.native.grid #inspection{grid-template-columns:repeat(3,auto)}}
+.native #layers{top:calc(var(--edge) + 60px);padding:11px 15px}
+body.native:has(#diagnostics:not([hidden])) #layers{max-height:calc(100dvh - 252px)}
+.native #tuning{margin-top:8px}
+.native #preset{padding:6px}
+
+.native #overlay{margin:0;font-size:12px}
+/* Ao misturar as vistas, o cursor controla a opacidade da fotografia em vez da posição do corte. */
+.native #comparison:has(#blend:checked) #rectified{clip-path:none;opacity:var(--split)}
+.native #comparison:has(#blend:checked) #divider{display:none}
+
+/* No mosaico reservamos a área central às seis câmaras sincronizadas. */
+.native.grid:has(#instances) #variant{display:none}
+.native.grid:has(#instances) #inspection{grid-template-columns:repeat(6,auto)}
+@media(max-width:850px){.native.grid:has(#instances) #inspection{grid-template-columns:repeat(3,auto)}}
+#trafficNav{display:flex;gap:4px;margin:6px 0}
+#trafficNav button{font-size:12px;padding:6px 8px;color:var(--a)}
+
+/* Os controlos de perceção só aparecem quando o percurso inclui as estimativas dos objetos. */
+.p3main{font-weight:650;color:var(--a)}
+#estimates{display:grid;grid-template-columns:repeat(2,auto);gap:8px 12px;font-size:12px}
+#estimates label{margin:0}
+#estimatesInfo{grid-column:span 2;white-space:pre-line;font-size:11px;color:#c5d3df;width:230px;max-width:100%;height:68px;overflow:auto;scrollbar-width:thin}
+#estimates label:has(#moving){color:#47e9c7}
+#estimates label:has(#stationary){color:#93caff}
+#estimates label:has(#unknown){color:#ffc258}
+.native:has(#perception:not(:checked)) :is(#estimates,label:has(:is(#objects,#detections,#instances,#trackIds,#classes,#exclusion))){opacity:.5}
+.native:has(#perception) #layers[open]{z-index:1}
+.native:has(#perception) #layers[open]~#legend{display:none}
+.native:has(#perception):not(.grid) #inspection{overflow-y:auto;max-height:calc(100dvh - 242px - clamp(90px,calc(100dvh - 602px),220px))}
+.native:has(#perception) #cameraTile{height:clamp(90px,calc(100dvh - 602px),220px);width:auto}
+.gaussian-map:not(.grid) #variant{color:var(--a);font-weight:650}
+/* O estado do botão Opções controla a largura disponível para a escolha do modelo e as ferramentas de inspeção. */
+.gaussian-map:not(.grid) #inspection:has(#mapOptions[aria-expanded=false]){grid-template-columns:minmax(0,1fr) auto}
+.gaussian-map:not(.grid) #inspection:has(#mapOptions[aria-expanded=true]) #variant{grid-column:span 2;width:100%}
+.gaussian-map:not(.grid) #key{max-width:235px;line-height:1.5}
+.gaussian-map.grid #mapOptions{display:none}
+@media(max-width:1050px){.gaussian-map nav button{padding-inline:clamp(2px,1vw,8px)}.gaussian-map .stamp{display:none}}
+.gaussian-map:not(.grid) #inspection:has(#mapOptions[aria-expanded=false]) > :not(#variant,#mapOptions,#compositionControls,#key){display:none!important}
+@media(max-width:720px){.gaussian-map nav{max-width:96vw;overflow-x:auto}.gaussian-map nav button{font-size:clamp(10px,1.8vw,13px);padding-inline:4px}}

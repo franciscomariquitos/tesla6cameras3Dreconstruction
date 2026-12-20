@@ -84,4 +84,8 @@ Installed the credited CC BY-NC 4.0 Tesla Studio GLB locally and attached it to 
 
 ## 17 · Final submission
 
-The commented submission is in [CODE](../CODE/README.md). It reproduces the accepted 209.61 m replay using the separate private demo package. The earlier development modules, tests and input contracts remain available in their original locations.
+The commented submission is in [the reproduction guide](REPRODUCTION.md). It reproduces the accepted 209.61 m replay using the separate private demo package. The earlier development modules, tests and input contracts remain available in their original locations.
+
+## 18 · Project entry point
+
+Run `python main.py demo` directly from `Projeto/Parte3/`. The final viewer is in `viewer/`. The [earlier V3 workflow](DEVELOPMENT.md) still uses its own files in `src/person2/viewer/`. The private archive keeps its original layout.

@@ -66,10 +66,12 @@ secrets/
 *.local.*
 .DS_Store
 
-# Local data and environments for the final submission
-/CODE/demo/
-/CODE/inputs/
-/CODE/results/
-/CODE/geometry-data/
-/CODE/private_inputs/
-/CODE/.venv*/
+# Private replay data next to main.py, including the original ZIP layout
+/demo/
+/inputs/
+/geometry-data/
+/private_inputs/
+/.venv*/
+/CODE/
+/PART3/
+*.npy

@@ -295,7 +295,7 @@ EXPECTED = {
 def run(root):
 
     if not (root / "inputs/fit.npz").is_file():
-        raise SystemExit("Extract the demo package alongside the code to supply CODE/inputs.")
+        raise SystemExit("Copy inputs/ from PART3/CODE/ in PIV_PART3_DEMO_FINAL.zip next to main.py.")
     out = root / "results/rebuilt"
     out.mkdir(parents=True, exist_ok=True)
     rebuild(root / "inputs", out)

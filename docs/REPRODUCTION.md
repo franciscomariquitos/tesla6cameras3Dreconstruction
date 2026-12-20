@@ -6,10 +6,11 @@ The accepted `7cc8857` replay covers 209.61 m. It combines a photographic road, 
 
 ## Open the result
 
-Extract `PIV_PART3_CODE_FINAL.zip` and `PIV_PART3_DEMO_FINAL.zip` into the **same empty directory**. The first provides the source and the second supplies `demo/` and `inputs/` beside `main.py`. In the course checkout use `Projeto/Parte3/CODE` instead.
+In the course checkout, run the commands below from `Projeto/Parte3/`. Copy `demo/` and `inputs/` from the private archive's `PART3/CODE/` directory next to `main.py`. The [quick start](../README.md) shows the required layout.
+
+For the standalone academic hand-in, extract `PIV_PART3_CODE_FINAL.zip` and `PIV_PART3_DEMO_FINAL.zip` into the same empty directory and work from `PART3/CODE/` instead.
 
 ```sh
-cd PART3/CODE
 python main.py demo
 ```
 
@@ -19,7 +20,7 @@ Play or scrub the timeline. Use chase, orbit, top, lateral, free navigation or t
 
 ## Reproduce the submitted exports
 
-From `CODE` in a clean Python 3.10 environment, allow several GB of RAM and 400 MB of additional disk space.
+From the directory containing `main.py`, use a clean Python 3.10 environment. Allow several GB of RAM and 400 MB of additional disk space.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -113,4 +114,4 @@ The four `__init__.py` package markers, unused `model_library` validator, empty 
 
 ## Credits and privacy
 
-Person 1 supplied the metric reconstruction, Person 3 the detector, masks and tracking, and Person 2 the street model, integration and replay. The team integrated the full-rate identity and motion corrections. OpenCV, SciPy, PyTorch, gsplat and Ultralytics supply external algorithms and runtime components. DashSplat and Open Reality View informed the ground and camera work. The interface adapts FaceNinja under Apache 2.0. See [viewer credits](viewer/CREDITS.md) for Three.js, Spark, traffic assets and the CC BY-NC 4.0 Juniper. Keep photographs, masks, fitted assets and the illustrated report private.
+Person 1 supplied the metric reconstruction, Person 3 the detector, masks and tracking, and Person 2 the street model, integration and replay. The team integrated the full-rate identity and motion corrections. OpenCV, SciPy, PyTorch, gsplat and Ultralytics supply external algorithms and runtime components. DashSplat and Open Reality View informed the ground and camera work. The interface adapts FaceNinja under Apache 2.0. See [viewer credits](../viewer/CREDITS.md) for Three.js, Spark, traffic assets and the CC BY-NC 4.0 Juniper. Keep photographs, masks, fitted assets and the illustrated report private.

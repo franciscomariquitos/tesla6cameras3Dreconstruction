@@ -1,4 +1,0 @@
-# Verified CPU export with CPython 3.10. The prepared demo only uses the standard library.
-numpy==2.2.6
-scipy==1.15.3
-opencv-python==5.1.0.95
