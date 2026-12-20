@@ -24,7 +24,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import cv2
 import numpy as np
-from utils import CAMERAS, CLIP, MASKS, MOTION, ROOT, SOURCE, digest, exposures, read, save_json
+from shared.utils import CAMERAS, CLIP, MASKS, MOTION, ROOT, SOURCE, digest, exposures, read, save_json
 
 WEIGHTS = "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f"
 OPTIONS = {

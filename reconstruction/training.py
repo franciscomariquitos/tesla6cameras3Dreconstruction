@@ -22,7 +22,7 @@ import cv2
 import numpy as np
 import torch
 import torch.nn.functional as F
-from cameras import (
+from shared.cameras import (
     SIZE,
     TRAIN_CAMERAS,
     camera,
@@ -33,9 +33,9 @@ from cameras import (
     render_camera,
     sampling_grid,
 )
-from gaussians import PATCH_OPACITY, PATCH_SCALE, regularized_model, selected, time_span, vote_colours
+from reconstruction.gaussians import PATCH_OPACITY, PATCH_SCALE, regularized_model, selected, time_span, vote_colours
 from scipy.spatial import cKDTree
-from utils import FINISH, MAP, ROOT, STREET, binary, digest, masked_image, read, save_image, save_json
+from shared.utils import FINISH, MAP, ROOT, STREET, binary, digest, masked_image, read, save_image, save_json
 
 
 # A referência de contraste é a fotografia original. Suavizamos a correção de cor aprendida em cada painel.

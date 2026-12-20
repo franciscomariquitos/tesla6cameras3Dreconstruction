@@ -17,10 +17,10 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from cameras import camera, plane
-from export import road_glb
-from surfaces import grids
-from utils import (
+from shared.cameras import camera, plane
+from reconstruction.export import road_glb
+from reconstruction.surfaces import grids
+from shared.utils import (
     BASE,
     MASKS,
     ROOT,

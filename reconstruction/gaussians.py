@@ -17,15 +17,15 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from cameras import OPTICAL_TO_FLU
-from export import concat, subset
-from road import sample_objects
+from shared.cameras import OPTICAL_TO_FLU
+from reconstruction.export import concat, subset
+from reconstruction.road import sample_objects
 from scipy.io import loadmat
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
-from surfaces import panels
-from utils import BASE, MAP, ROOT, SCENE, SOURCE, STREET, digest, masked_image, read, save_json
+from reconstruction.surfaces import panels
+from shared.utils import BASE, MAP, ROOT, SCENE, SOURCE, STREET, digest, masked_image, read, save_json
 
 # O passo de 5,8 cm é medido na superfície 3D e independe da resolução da fotografia.
 PITCH = 0.058

@@ -21,9 +21,9 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from cameras import WORLD_TO_THREE, camera
-from export import glb, indices
-from utils import BASE, MASKS, ROOT, SCENE, binary, read, save_image, survey_frames
+from shared.cameras import WORLD_TO_THREE, camera
+from reconstruction.export import glb, indices
+from shared.utils import BASE, MASKS, ROOT, SCENE, binary, read, save_image, survey_frames
 
 OLD = Path("results/phase5")
 JUNCTION = Path("results/phase51")

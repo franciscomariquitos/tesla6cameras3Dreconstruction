@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
-from utils import (
+from shared.utils import (
     CLIP,
     MAP,
     MASKS,

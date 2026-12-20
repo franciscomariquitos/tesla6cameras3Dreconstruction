@@ -25,13 +25,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from cameras import camera, interpolate, plane
-from perception import CARS, VEHICLES, check_detector, clean, compatible, overlap, reconnect, timing
+from shared.cameras import camera, interpolate, plane
+from perception.detection import CARS, VEHICLES, check_detector, clean, compatible, overlap, reconnect, timing
 from scipy.interpolate import BSpline
 from scipy.io import loadmat
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
-from utils import (
+from shared.utils import (
     CAMERAS,
     CLIP,
     MASKS,

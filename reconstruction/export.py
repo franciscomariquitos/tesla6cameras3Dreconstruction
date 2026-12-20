@@ -19,7 +19,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from utils import FINISH, MAP, STREET, STUDY, digest, read, save_json
+from shared.utils import FINISH, MAP, STREET, STUDY, digest, read, save_json
 
 
 def filter_residual(xyz, rgb, scales, delta):

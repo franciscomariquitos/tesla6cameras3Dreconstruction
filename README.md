@@ -10,7 +10,7 @@ Reality View reconstructs a **209.61 m drive through Oeiras, Portugal**, from ve
   <em>3D replay in Oeiras. The viewer renders the road, façades and traffic separately.</em>
 </p>
 
-[Local replay](#local-replay) · [Reconstruction](#reconstruction) · [Results](#results) · [Reproducibility](#reproducibility) · [Credits and licences](viewer/CREDITS.md)
+[Local replay](#local-replay) · [Reconstruction](#reconstruction) · [Source layout](#source-layout) · [Results](#results) · [Reproducibility](#reproducibility) · [Credits and licences](viewer/CREDITS.md)
 
 ## Local replay
 
@@ -35,13 +35,25 @@ The [local viewer](http://127.0.0.1:8938/) opens in orbit mode. These links work
 
 ## Reconstruction
 
-**Metric geometry.** [Temporal stereo](part2.py) estimates motion from SIFT correspondences. Telemetry supplies metric scale. A third view checks triangulated points before fusion into a registered cloud of **9,817,805 points**. The reported distance follows the estimated 3D trajectory across 128 replay keyframes.
+**Metric geometry.** [Temporal stereo](geometry/part2.py) estimates motion from SIFT correspondences. Telemetry supplies metric scale. A third view checks triangulated points before fusion into a registered cloud of **9,817,805 points**. The reported distance follows the estimated 3D trajectory across 128 replay keyframes.
 
-**Static street.** [YOLO masks](perception.py) exclude people and vehicles, including parked cars, from static textures. [Calibrated projection](cameras.py) pairs each photograph with its pose and mask. Five cameras supply the [road texture](road.py). A separate mask identifies inferred colour.
+**Static street.** [YOLO masks](perception/detection.py) exclude people and vehicles, including parked cars, from static textures. [Calibrated projection](shared/cameras.py) pairs each photograph with its pose and mask. Five cameras supply the [road texture](reconstruction/road.py). A separate mask identifies inferred colour.
 
-[Façade surfaces](surfaces.py) guide the placement and orientation of [3D Gaussians](gaussians.py). The [appearance model](training.py) fits first-order spherical harmonics to capture how colour changes with viewing direction. The fit uses the front, right pillar and both repeater cameras. Rear timing remains uncertain, and too few left-pillar matches survived geometric verification.
+[Façade surfaces](reconstruction/surfaces.py) guide the placement and orientation of [3D Gaussians](reconstruction/gaussians.py). The [appearance model](reconstruction/training.py) fits first-order spherical harmonics to capture how colour changes with viewing direction. The fit uses the front, right pillar and both repeater cameras. Rear timing remains uncertain, and too few left-pillar matches survived geometric verification.
 
-**Traffic.** A parked car moves across the image as the Tesla passes it. The [trajectory estimator](motion.py) tests whether a fixed position in the street explains that motion. It projects the eight corners of a 3D cuboid into the original images. Physical constraints and box overlap with held-out detections guide selection between stationary and constant-velocity models. For longer manoeuvres the estimator also tests cubic splines. Ambiguous tracks remain unclassified.
+**Traffic.** A parked car moves across the image as the Tesla passes it. The [trajectory estimator](perception/motion.py) tests whether a fixed position in the street explains that motion. It projects the eight corners of a 3D cuboid into the original images. Physical constraints and box overlap with held-out detections guide selection between stationary and constant-velocity models. For longer manoeuvres the estimator also tests cubic splines. Ambiguous tracks remain unclassified.
+
+## Source layout
+
+[`main.py`](main.py) provides a single entry point for playback, verification and reconstruction. Each command loads only the modules it needs.
+
+| Directory | Responsibility | Source files |
+| --- | --- | --- |
+| [`geometry/`](geometry/) | Person 1 · Calibration, camera poses and metric point cloud | [part2.py](geometry/part2.py) |
+| [`reconstruction/`](reconstruction/) | Person 2 · Façades, road, Gaussian fitting and scene export | [surfaces.py](reconstruction/surfaces.py), [road.py](reconstruction/road.py), [gaussians.py](reconstruction/gaussians.py), [training.py](reconstruction/training.py), [export.py](reconstruction/export.py) |
+| [`perception/`](perception/) | Person 3 · Segmentation, tracking and vehicle trajectories | [detection.py](perception/detection.py), [motion.py](perception/motion.py) |
+| [`shared/`](shared/) | Shared camera models, frame association and data access | [cameras.py](shared/cameras.py), [utils.py](shared/utils.py) |
+| [`viewer/`](viewer/) | Person 2 · Interactive replay and traffic visualisation | [app.js](viewer/app.js), [scene.js](viewer/scene.js), [overlays.js](viewer/overlays.js) |
 
 ## Results
 
@@ -76,7 +88,7 @@ python3 main.py run
 python3 main.py motion verify
 ```
 
-The [exporter](export.py) rebuilds `finalsh.npz`, `finalsh.ply`, `lightsh.ply` and `road-study.glb` in `results/rebuilt/` from saved geometry and fitted coefficients. It checks each file against its reference SHA-256 digest. The motion check verifies calibration, timestamps, poses, track identities and stationary vehicle positions.
+The [exporter](reconstruction/export.py) rebuilds `finalsh.npz`, `finalsh.ply`, `lightsh.ply` and `road-study.glb` in `results/rebuilt/` from saved geometry and fitted coefficients. It checks each file against its reference SHA-256 digest. The motion check verifies calibration, timestamps, poses, track identities and stationary vehicle positions.
 
 Reconstruction from raw recordings additionally requires calibration data, intermediate observations, model weights and a CUDA environment for Gaussian fitting. The [command-line interface](main.py) lists the individual stages through `python3 main.py --help`.
 

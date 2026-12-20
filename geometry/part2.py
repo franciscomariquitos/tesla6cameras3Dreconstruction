@@ -27,7 +27,7 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
-from cameras import interpolate, mapas_distorcao, transform
+from shared.cameras import interpolate, mapas_distorcao, transform
 from scipy.integrate import cumulative_trapezoid
 from scipy.io import loadmat, savemat
 from scipy.ndimage import gaussian_filter1d
@@ -35,7 +35,7 @@ from scipy.optimize import least_squares, minimize
 from scipy.sparse import lil_matrix
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
-from utils import digest, frame_index, indice_descodificavel, rows
+from shared.utils import digest, frame_index, indice_descodificavel, rows
 
 # Esta ordem define os identificadores das câmaras nos MAT e os bits da máscara de cada voxel.
 CAMERAS = ("front", "right_pillar", "left_pillar", "right_repeater", "left_repeater", "back")

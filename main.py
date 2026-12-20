@@ -61,7 +61,11 @@ def main():
     # Estes três módulos têm argumentos próprios. Passamos-lhes só o que vem depois do comando.
     # Os restantes módulos também são importados apenas quando fazem falta. Assim é possível
     # abrir a demonstração com o Python de base, mesmo numa máquina sem CUDA ou OpenCV.
-    stages = {"geometry": "part2", "perception": "perception", "motion": "motion"}
+    stages = {
+        "geometry": "geometry.part2",
+        "perception": "perception.detection",
+        "motion": "perception.motion",
+    }
     if len(sys.argv) > 1 and sys.argv[1] in stages:
         return import_module(stages[sys.argv[1]]).main(sys.argv[2:])
 
@@ -91,7 +95,7 @@ def main():
     if args.action == "demo":
         return demo(args.port)
     if args.action in ("run", "prepare", "package-demo"):
-        import export
+        from reconstruction import export
 
         if args.action == "run":
             # A geometria e os coeficientes já estão ajustados. Aqui reconstruímos os quatro
@@ -101,11 +105,11 @@ def main():
             return export.prepare()
         return export.pack_demo(args.web, args.target)
     if args.action == "gaussians":
-        import gaussians
+        from reconstruction import gaussians
 
         return gaussians.main(args.step, args.cloud)
     if args.action in ("train", "resolution"):
-        import training
+        from reconstruction import training
 
         if args.action == "resolution":
             return training.resolution()
@@ -114,10 +118,10 @@ def main():
             parser.error("--resume is only for the base fit")
         return training.train(args.step, args.resume)
     if args.action == "cameras":
-        import cameras
+        from shared import cameras
 
         return cameras.prepare()
-    import_module(args.action).main()
+    import_module(f"reconstruction.{args.action}").main()
 
 
 if __name__ == "__main__":
