@@ -1,31 +1,74 @@
-# Oeiras Reality View · PIV Part III
+# Oeiras Reality View
 
-Oeiras Reality View combines video from six cameras mounted on a Tesla with vehicle telemetry to reconstruct a street in Oeiras, Portugal. The estimated trajectory spans **209.61 m**, measured by summing the 3D distances between consecutive vehicle positions across 128 keyframes.
+*Image Processing and Vision · Part III · Instituto Superior Técnico · 2026*
 
-![The 3D replay shows a white Tesla Model Y approaching a pedestrian crossing in Oeiras.](viewer/oeiras.gif)
+Reality View reconstructs a **209.61 m drive through Oeiras, Portugal**, from vehicle telemetry and **12,957 frames** recorded by six Tesla cameras. The reconstruction combines **3D Gaussian Splatting** for façades, a photographic road mesh and vehicle trajectories estimated in world coordinates.
 
-## Reconstruction and tracking
+<p align="center">
+  <img src="viewer/oeiras.gif" width="704" alt="Chase view of the white Model Y approaching a pedestrian crossing in the reconstructed street in Oeiras">
+  <br>
+  <em>3D replay in Oeiras. The viewer renders the road, façades and traffic separately.</em>
+</p>
 
-The system uses images from four cameras to fit surface-aligned 3D Gaussians and images from five cameras to texture a separate road mesh. The viewer renders traffic independently of the static scene.
+[Local replay](#local-replay) · [Reconstruction](#reconstruction) · [Results](#results) · [Reproducibility](#reproducibility) · [Credits and licences](viewer/CREDITS.md)
 
-The tracker projects the eight corners of each fitted 3D cuboid into the original camera images. It compares stationary and constant-velocity models and also considers cubic splines for longer manoeuvres. Model selection accounts for physical plausibility and the median intersection over union (IoU) between projected boxes and held-out YOLO detections. Ambiguous tracks remain unclassified.
+## Local replay
 
-## Interactive replay
+Playback requires **Python 3.10+**, a browser with **WebGL 2** and the private archive **`PIV_PART3_DEMO_FINAL.zip`**. The scene and photographs are distributed separately from the source code.
 
-The replay requires Python 3.10 or later, a browser with WebGL 2 support and the private archive `PIV_PART3_DEMO_FINAL.zip`. The server uses only the Python standard library.
-
-All commands run from the directory containing `main.py` (`Projeto/Parte3/` in MEEC-PIV or the repository root in the portfolio). The archive contains two directories under `PART3/CODE/`. Playback reads `./demo/` and the CPU export reads `./inputs/`, both relative to `main.py`.
+The archive’s `PART3/CODE/demo/` directory belongs beside `main.py`, under `Projeto/Parte3/` in MEEC-PIV or at the repository root in the portfolio. The server runs from the directory containing `main.py` and uses only the Python standard library.
 
 ```bash
 python3 main.py demo
 ```
 
-The viewer runs at [http://127.0.0.1:8938/](http://127.0.0.1:8938/). **Chase** follows the Tesla, **Orbit** rotates the camera around the vehicle, and **H** toggles the interface.
+The [local viewer](http://127.0.0.1:8938/) opens in orbit mode. These links work while the server is running.
+
+| View | Scene details |
+| --- | --- |
+| [Chase · 22.39 s](http://127.0.0.1:8938/?view=chase&t=22.3868) | A car approaches the red corner building. A motorcycle stands to the right of the Tesla. |
+| [Six cameras · 22.39 s](http://127.0.0.1:8938/?view=chase&t=22.3868&grid=1) | The front and right pillar cameras show the corresponding detections. The 3D models represent vehicle categories. |
+| [Photograph and 3D · 22.39 s](http://127.0.0.1:8938/?view=compare&t=22.3868) | The **Fotografia** slider compares the rectified front image with the rendering at the interpolated camera pose. |
+| [Virtual tour · 23.20 s](http://127.0.0.1:8938/?view=tour&t=23.2) | The gap beside the yellow façade reveals a side street missing from the reconstruction. |
+
+**Space** starts or pauses playback. **H** hides the controls and **Esc** restores them. In **Livre** mode, **WASD** moves the camera and **Q/E** adjusts its height.
+
+## Reconstruction
+
+**Metric geometry.** [Temporal stereo](part2.py) estimates motion from SIFT correspondences. Telemetry supplies metric scale. A third view checks triangulated points before fusion into a registered cloud of **9,817,805 points**. The reported distance follows the estimated 3D trajectory across 128 replay keyframes.
+
+**Static street.** [YOLO masks](perception.py) exclude people and vehicles, including parked cars, from static textures. [Calibrated projection](cameras.py) pairs each photograph with its pose and mask. Five cameras supply the [road texture](road.py). A separate mask identifies inferred colour.
+
+[Façade surfaces](surfaces.py) guide the placement and orientation of [3D Gaussians](gaussians.py). The [appearance model](training.py) fits first-order spherical harmonics to capture how colour changes with viewing direction. The fit uses the front, right pillar and both repeater cameras. Rear timing remains uncertain, and too few left-pillar matches survived geometric verification.
+
+**Traffic.** A parked car moves across the image as the Tesla passes it. The [trajectory estimator](motion.py) tests whether a fixed position in the street explains that motion. It projects the eight corners of a 3D cuboid into the original images. Physical constraints and box overlap with held-out detections guide selection between stationary and constant-velocity models. For longer manoeuvres the estimator also tests cubic splines. Ambiguous tracks remain unclassified.
+
+## Results
+
+### Façade appearance
+
+With geometry and filtering fixed, view-dependent colour improved all three metrics on average. The comparison used the same visible wall regions in **49 of 52 reserved photographs** before simplification for the browser.
+
+| Colour model | RGB MAE ↓ (8-bit levels) | PSNR ↑ (dB) | SSIM ↑ |
+| --- | ---: | ---: | ---: |
+| Constant RGB | 26.69 | 17.34 | 0.536 |
+| First-order spherical harmonics | **25.16** | **17.79** | **0.545** |
+
+Three photographs lacked sufficient wall coverage. The remaining 49 were withheld from colour fitting, although 14 contributed to the initial textures. The scores exclude missing surfaces, so they cannot measure scene completeness.
+
+### Road continuity and vehicle motion
+
+- **Road seams.** Across 39,762 adjacent texel pairs on former seams, the fraction with a greyscale jump above 15/255 fell from **16.21%** to **3.56%** after reprojection and **1.02%** after colour balancing. The smoother texture also lost fine detail.
+- **Vehicle projections.** On 32 paired projections, motion correction reduced median box-centre error from **49.31 to 24.42 pixels**. For stationary vehicles, the error rose from **34.11 to 36.99 pixels**. A fixed world position can still be biased.
+
+## Reproducibility
+
+The [viewer](viewer/app.js) loads **931,594 Gaussians** by default. The [detailed scene](http://127.0.0.1:8938/?model=finalsh) retains the **1,422,471 Gaussians** used for the wall comparison.
 
 <details>
-<summary>Reproducibility checks</summary>
+<summary><strong>CPU export and replay verification</strong></summary>
 
-The reference environment uses Python 3.10. The CPU export starts from the saved geometry and fitted coefficients.
+The reference environment uses Python 3.10 with both `demo/` and `inputs/` from `PART3/CODE/` beside `main.py`.
 
 ```bash
 python3 -m pip install -r requirements.txt
@@ -33,8 +76,10 @@ python3 main.py run
 python3 main.py motion verify
 ```
 
-The export step writes four files to `results/rebuilt/` and compares their SHA-256 hashes with the reference values. The motion check verifies the stored camera calibration, timestamps, poses and tracks. These checks assess reproducibility. Independent measurements would be required to establish absolute trajectory accuracy.
+The [exporter](export.py) rebuilds `finalsh.npz`, `finalsh.ply`, `lightsh.ply` and `road-study.glb` in `results/rebuilt/` from saved geometry and fitted coefficients. It checks each file against its reference SHA-256 digest. The motion check verifies calibration, timestamps, poses, track identities and stationary vehicle positions.
+
+Reconstruction from raw recordings additionally requires calibration data, intermediate observations, model weights and a CUDA environment for Gaussian fitting. The [command-line interface](main.py) lists the individual stages through `python3 main.py --help`.
 
 </details>
 
-[Credits and licences](viewer/CREDITS.md)
+The browser uses Three.js and Spark. [Credits and licences](viewer/CREDITS.md) cover the viewer adaptations, traffic models and Model Y Juniper.
