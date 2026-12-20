@@ -1,4 +1,17 @@
-"""Private data layout, checked images and time association for the Oeiras recording."""
+"""Shared file handling and frame association for the Oeiras recordings.
+
+The module defines the six camera names and the locations of private inputs and
+generated results. It reads the Tesla sequence number from H.264 supplementary
+enhancement information (SEI). This identifier links corresponding exposures
+across cameras even when their local frame indices differ.
+
+The decoding routines use presentation timestamps to retrieve the requested
+images. Before a reconstruction stage uses a mask, the association checks compare
+the recording, camera, frame index, timestamp and sequence number with the stored
+detection and survey records. Additional checks enforce binary mask values, image
+dimensions and the convention that excluded pixels in prepared photographs are
+black.
+"""
 
 import csv
 import hashlib

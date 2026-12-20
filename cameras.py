@@ -1,4 +1,17 @@
-"""Metric rig transforms and calibrated image projection."""
+"""Camera models, coordinate transformations and image preparation for Oeiras.
+
+The projection routines relate world points to pixels in the original distorted
+images or in a rectified pinhole view. A stored camera pose maps camera
+coordinates into the world. The renderer uses its inverse and shifts the principal
+point by half a pixel to account for the difference between OpenCV and gsplat
+pixel centres.
+
+The preparation stage pairs each selected exposure with its calibrated pose and
+native validity mask. A rectified pixel is valid only when all four source pixels
+used for bilinear interpolation are valid. The module saves the images, masks and
+camera parameters in a common layout. Splitting by SEI sequence number keeps
+simultaneous views from different cameras in the same partition.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,16 @@
-"""Rebuild the accepted angular PLYs and photographic road from measured fit products."""
+"""Reproducible CPU export of the Gaussian scene and photographic road.
+
+The preparation stage collects fitted geometry, panel membership, appearance
+coefficients and road data. The run command reads these saved inputs and filters
+colour corrections within each panel. Both PLY models use the same filtered
+appearance. The lightweight version merges compatible samples within the original
+panels while preserving separate detail points and wall extensions.
+
+The module writes the two PLY files, a coefficient archive and the textured road
+GLB to results/rebuilt/. It checks each file against its reference SHA-256 digest.
+The packaging command separately collects the resources needed for playback from
+an existing web export.
+"""
 
 import json
 import shutil

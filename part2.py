@@ -1,9 +1,20 @@
-"""Pessoa 1 · Reconstrução métrica de Oeiras, da calibração à nuvem registada.
+"""Metric reconstruction of the Oeiras route from the six-camera rig (Person 1).
 
-As poses G levam pontos da câmara ao mundo. T_frente_c leva a câmara c
-à frontal. Os pontos são expressos em metros e as imagens em píxeis.
-Os índices de vídeo contam fotogramas a partir de zero. A chave de
-sincronização entre câmaras é o identificador SEI, não o índice local.
+The calibration stages estimate lens parameters and the relative poses of the
+cameras. Temporal stereo uses SIFT correspondences and robust epipolar estimation
+to recover relative motion. Vehicle telemetry supplies the metric scale. The
+shared SEI sequence number identifies corresponding exposures across cameras,
+whereas each video has its own zero-based frame index.
+
+The final stages refine intermediate poses between fixed anchors, reject masked
+observations and check triangulated points in a third view. Fusion groups the
+retained RGB observations into 1 cm voxels and exports the registered cloud in PLY
+and MAT formats.
+
+The default option --fase todas resumes from an existing dense reference and runs
+the pose and cloud stages. G maps camera coordinates to the world frame.
+T_frente_c maps camera c to the front camera. Distances are in metres and image
+coordinates are in pixels.
 """
 
 import argparse

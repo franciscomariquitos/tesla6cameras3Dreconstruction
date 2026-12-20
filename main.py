@@ -1,4 +1,16 @@
-"""Replay and CPU export of the accepted scene. Other commands need private survey data."""
+"""Command-line entry point for the Oeiras reconstruction and interactive replay.
+
+The demo command starts a local HTTP server on the loopback interface. It serves
+the viewer code and the prepared scene in demo/, while keeping the source
+recordings and fitting inputs outside the web directory. The server uses the
+Python standard library, so playback can run on a machine without the training
+environment.
+
+The run command rebuilds the four scene exports on the CPU from saved geometry and
+appearance coefficients. The remaining commands select individual stages of the
+offline pipeline, from camera calibration and vehicle tracking to Gaussian fitting
+and packaging. Each stage loads its own dependencies when selected.
+"""
 
 import argparse
 import sys

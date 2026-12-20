@@ -1,4 +1,17 @@
-"""Construct the metric splat population from photographic panels and registered returns."""
+"""Construction of the static Gaussian representation from registered surfaces.
+
+The seed stage samples the road and facade meshes and aligns each Gaussian with
+its local surface. Registered point observations and archived Depth Anything 3
+estimates supply candidate detail beyond those surfaces. Spatial consistency
+checks and the estimated paths of vehicles help reject duplicate geometry and
+traces of traffic.
+
+A separate stage proposes facade extensions from the dense metric point cloud.
+Selection combines local geometric support with votes from the training images.
+The final assembly joins the fitted walls, retained detail and coloured
+extensions. It omits the initial road Gaussians because the replay renders the
+road as a separate photographic mesh.
+"""
 
 from pathlib import Path
 

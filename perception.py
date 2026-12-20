@@ -1,4 +1,17 @@
-"""Native YOLO instance masks, BoT-SORT identities and image-space repair."""
+"""Full-rate instance segmentation and image tracking for the six Oeiras cameras.
+
+YOLO estimates a bounding box and a mask for each detected instance. BoT-SORT
+assigns identities within each camera stream. The module can run inference or
+restore archived detections after checking frame indices, presentation timestamps,
+image dimensions and luminance against the original video.
+
+Each frame has separate instance masks and a binary mask for static
+reconstruction. A value of 0 excludes people and vehicles, including parked
+vehicles, while 255 retains eligible pixels. Traffic lights and stop signs remain
+eligible. The lower part of each suitable mask supplies a candidate ground-contact
+pixel. The motion module uses these observations to estimate vehicle positions and
+classify motion in world coordinates.
+"""
 
 import argparse
 import hashlib

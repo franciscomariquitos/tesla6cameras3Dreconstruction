@@ -1,4 +1,17 @@
-"""Fit the road ribbon, regularize the grade and blend native photographic observations."""
+"""Road geometry and photographic texture for the Oeiras route.
+
+The module combines the vehicle trajectory, local road planes, earlier height
+estimates and registered 3D points in a grid that follows the street. It records
+where the point cloud supports the surface and where the road has been extended by
+inference. An initial texture from the front and pillar cameras supplies colour
+for Gaussian initialisation.
+
+The final pass smooths the road elevation subject to vehicle contact checks. It
+projects photographs from five cameras onto the revised mesh, rejects masked or
+occluded samples and balances colour across views. The texture completion mask
+records inferred appearance separately from geometric support. The viewer displays
+the road as an independent textured mesh.
+"""
 
 import cv2
 import numpy as np

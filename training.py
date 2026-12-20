@@ -1,4 +1,18 @@
-"""Fit a bounded street map, then paired RGB and first-order directional wall colours."""
+"""Constrained Gaussian fitting and evaluation of view-dependent appearance.
+
+The base fit uses gsplat on CUDA to render the initial scene from calibrated
+camera poses. It bounds changes to Gaussian centres, scales, opacity and colour
+while preserving orientation. The objective combines masked photometric and
+structural errors with penalties for depth changes and loss of coverage.
+Structural similarity uses only windows with complete valid support.
+
+Later stages test proposed facade extensions against training views and estimate
+their colours. With geometry fixed, the appearance experiment compares a single
+RGB colour per Gaussian with a first-order spherical harmonic model. The
+mixed-resolution stage incorporates selected higher-resolution views. Evaluation
+compares the fitted representations on reserved exposures, and the saved
+coefficients feed the CPU export.
+"""
 
 import hashlib
 from pathlib import Path

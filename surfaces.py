@@ -1,4 +1,16 @@
-"""Registered surface panels, photographic validation and bounded wall assembly."""
+"""Photographic facade panels for the static reconstruction of Oeiras.
+
+The module reads the full-route wall mesh, a more detailed survey of the junction
+and the registered point cloud. It checks that both surveys share a metric
+reference frame and selects a single panel for each matched span. Calibrated
+projections and instance exclusions identify unreliable texture samples. Selected
+walls are retextured from alternative views where visibility permits.
+
+The point cloud helps resolve overlapping panels and remove isolated fragments.
+The resulting buildings.glb supplies surface geometry and colour for Gaussian
+initialisation. Separate provenance maps distinguish photographed regions from
+inferred material and record the source view for retained photographic samples.
+"""
 
 import json
 import struct

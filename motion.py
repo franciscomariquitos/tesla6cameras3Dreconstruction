@@ -1,4 +1,19 @@
-"""Fit full-rate vehicle motion in the fixed Oeiras world and prepare the replay."""
+"""Metric vehicle trajectories and track association in the Oeiras replay.
+
+Each observation combines a native image detection, the calibrated camera pose at
+the exposure time and a local road plane. A ground-contact estimate helps
+initialise an upright cuboid. The fit projects all eight corners into the original
+image and compares the resulting bounding box with the detection.
+
+The estimator tests stationary and constant-velocity models, with a cubic spline
+option for longer manoeuvres. Physical constraints and intersection over union on
+withheld observations guide selection. Ambiguous tracks remain unclassified.
+
+Consistent stationary tracks from different cameras can share one centre. Moving
+tracks can be linked after a gap in the same camera while the missing interval
+remains explicit. The fit command writes a new replay timeline and track file. The
+verify command checks the archived replay independently of fitting.
+"""
 
 import argparse
 import hashlib
