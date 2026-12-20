@@ -81,3 +81,7 @@ The pre-publication scan covered the 15 reachable commits and 171 file blobs bef
 ## 16 · Juniper ego vehicle
 
 Installed the credited CC BY-NC 4.0 Tesla Studio GLB locally and attached it to both Oeiras exports. The viewer applies white paint, ego-axis conversion and ground-centred placement at display time using the existing trajectory and illustrative longitudinal offset. Chrome verified the Juniper and the generic fallback with an invalid GLB. The real scene validation and all 34 tests passed. See the [installation and provenance notes](PERSON2_ROADMAP.md#future-reality-view-improvement--2025-model-y-juniper).
+
+## 17 · Final submission
+
+The commented submission is in [CODE](../CODE/README.md). It reproduces the accepted 209.61 m replay using the separate private demo package. The earlier development modules, tests and input contracts remain available in their original locations.

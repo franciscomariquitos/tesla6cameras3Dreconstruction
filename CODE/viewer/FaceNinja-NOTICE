@@ -1,0 +1,39 @@
+DIY Tesla FSD Reality View
+Copyright 2026 FaceNinja
+
+A fan-made DIY project inspired by the Reality View in Tesla FSD v15.
+Not affiliated with or endorsed by Tesla. "Tesla" and "FSD" are trademarks of Tesla, Inc.
+
+This product includes software developed by FaceNinja, licensed under the Apache License, Version 2.0 (LICENSE).
+
+Third-party material in this release (see LICENSES.md for every part and its source text):
+
+* Argoverse 2 Sensor dataset scenes (Pittsburgh 04994d08-156c-3018-9717-ba0e29be8153, Miami
+  182ba3f7-b89a-36cc-ae40-32a341b0d3e9) and all images and videos made from Argoverse 2 drives.
+  © 2018-2022 Argo AI, LLC. Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  Changes: camera images were turned into depth-fused, trained Gaussian-splat 3D maps, moving-object point clouds,
+  vehicle tracks, downscaled front photos and rendered videos. These adaptations are shared under CC BY-NC-SA 4.0.
+  Non-commercial use only. Source: https://www.argoverse.org/av2.html
+
+* weights/difix_ft.pt and weights/nf.pt are derivative works of NVIDIA Difix3D+ difix_ref
+  (https://huggingface.co/nvidia/difix_ref), licensed under the NVIDIA License (LICENSE-NVIDIA-difix_ref.txt).
+  Per §3.3 they may be used non-commercially only, meaning for research or evaluation purposes only.
+  Changes: difix_ft.pt is difix_ref with its UNet and VAE decoder skip convolutions fine-tuned (L2 + LPIPS) for
+  street-view novel-view refinement; nf.pt is a separate 2M-parameter UNet distilled from difix_ft.pt.
+
+* This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved.
+  (SD-Turbo, the base of difix_ref; LICENSE-StabilityAI-Community-sd-turbo.md.) The Stability AI Materials were modified
+  as described in the previous item (fine-tuning of the UNet and VAE decoder skip convolutions; distillation into nf.pt).
+  Powered by Stability AI.
+
+* Traffic vehicle models from tevy.dev, CC0 1.0 (https://tevy.dev/models/).
+
+* Ego-car 3D model (assets/car.glb, weights/car_mesh.npz): third-party GLB of a 2024 Model 3, attributed to
+  "RBLXSupercars", copied from a third-party GitHub repository. Provenance and licence unverified; no licence is granted
+  for it by this release. The author, licence and source fields and the source-named node names that were embedded in car.glb were removed; its geometry, material and texture data are unchanged.
+
+* The browser viewer loads three.js (MIT, © 2010-2026 three.js authors) and Spark (MIT, © 2025 World Labs Technologies, Inc.)
+  from cdn.jsdelivr.net.
+
+Not shipped, fetched by the user under their own terms: Apple Depth Pro 2 (research only), SegFormer B3 (NVIDIA
+non-commercial), YOLO11 / ultralytics (AGPL-3.0), LPIPS (BSD-2-Clause), NVIDIA difix_ref base model.

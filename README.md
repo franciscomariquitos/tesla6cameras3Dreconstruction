@@ -1,5 +1,11 @@
 # Tesla six-camera 3D reconstruction · IST PIV Part III
 
+## Final submission
+
+The [commented source and reproduction guide](CODE/README.md) cover the 209.61 m Oeiras replay. Place the private `demo/` and `inputs/` directories inside `Projeto/Parte3/CODE/`. From `Projeto/Parte3`, run `python CODE/main.py demo` and open http://127.0.0.1:8938/.
+
+## Earlier development version
+
 We use synchronized Tesla recordings and telemetry to reconstruct urban geometry, its visual appearance and semantic objects in Oeiras. The working Reality View covers 16.0012–30.0023 s of recording 1 over approximately 49.26 m. It combines the provisional V3 mesh and poses with 169 front photographs, speed, a photographic ground atlas and two estimated tracks. The definitive reconstruction is pending.
 
 ## Ownership
